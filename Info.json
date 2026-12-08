@@ -1,0 +1,9 @@
+{
+  "Id": "RogueTraderGermanTTS",
+  "DisplayName": "Rogue Trader German TTS",
+  "Author": "Zuckerhutphilip",
+  "Version": "0.8.0",
+  "ManagerVersion": "0.25.0",
+  "AssemblyName": "RogueTraderGermanTTS.dll",
+  "EntryMethod": "RogueTraderGermanTTS.Main.Load"
+}

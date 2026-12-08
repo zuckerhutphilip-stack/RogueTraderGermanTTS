@@ -1,0 +1,60 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<TargetFramework>netstandard2.1</TargetFramework>
+		<LangVersion>9.0</LangVersion>
+		<Version>0.8.0</Version>
+		<AssemblyVersion>0.8.0.0</AssemblyVersion>
+		<FileVersion>0.8.0.0</FileVersion>
+		<Nullable>enable</Nullable>
+		<PlatformTarget>AnyCPU</PlatformTarget>
+		<GamePath>C:\Program Files (x86)\Steam\steamapps\common\Warhammer 40,000 Rogue Trader\WH40KRT_Data\Managed</GamePath>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<Reference Include="0Harmony">
+			<HintPath>$(GamePath)\0Harmony.dll</HintPath>
+			<Private>False</Private>
+		</Reference>
+
+		<Reference Include="Code">
+			<HintPath>$(GamePath)\Code.dll</HintPath>
+			<Private>False</Private>
+		</Reference>
+
+		<Reference Include="Code.DialogueSystem.Interfaces">
+			<HintPath>$(GamePath)\Code.DialogueSystem.Interfaces.dll</HintPath>
+			<Private>False</Private>
+		</Reference>
+
+		<Reference Include="RogueTrader.GameCore">
+			<HintPath>$(GamePath)\RogueTrader.GameCore.dll</HintPath>
+			<Private>False</Private>
+		</Reference>
+
+		<Reference Include="Kingmaker.Blueprints.Base">
+			<HintPath>$(GamePath)\Kingmaker.Blueprints.Base.dll</HintPath>
+			<Private>False</Private>
+		</Reference>
+
+		<Reference Include="UnityEngine.CoreModule">
+			<HintPath>$(GamePath)\UnityEngine.CoreModule.dll</HintPath>
+			<Private>False</Private>
+		</Reference>
+
+		<Reference Include="UnityEngine.IMGUIModule">
+            <HintPath>$(GamePath)\UnityEngine.IMGUIModule.dll</HintPath>
+            <Private>False</Private>
+        </Reference>
+        <Reference Include="UnityModManager">
+			<HintPath>UnityModManager\UnityModManager.dll</HintPath>
+			<Private>False</Private>
+		</Reference>
+	</ItemGroup>
+
+	<ItemGroup>
+	  <PackageReference Include="NAudio.Core" Version="2.2.1" />
+	  <PackageReference Include="NAudio.WinMM" Version="2.2.1" />
+	</ItemGroup>
+
+</Project>
