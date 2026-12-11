@@ -1,4 +1,4 @@
-"""Local Rogue Trader TTS server, 0.8.0 (continuous phonemes)."""
+"""Local Rogue Trader TTS server, 0.9.0 (continuous phonemes)."""
 import io
 import time
 import numpy as np
@@ -41,28 +41,49 @@ def resolve_text(req):
 ASSIGN_PATH = ROOT / 'Charakterstimmen.json'
 ASSIGNMENTS = json.loads(ASSIGN_PATH.read_text(encoding='utf-8-sig')) if ASSIGN_PATH.exists() else {}
 NARRATOR = 'de_DE-thorsten-high'
-RESERVED = {NARRATOR, 'de_DE-kerstin-medium', 'de_DE-glados-high', 'de_DE-glados-turret-high', 'de_DE-jarvis-high'}
+FIXED = {'abelard': 'de_DE-karlsson-low', 'idira': 'de_DE-lila_hokuspokus-high', 'heinrix': 'de_DE-audio_book-medium', 'solomorne': 'de_DE-jarvis-high', 'jae': 'de_DE-eva_k-x_low', 'argenta': 'de_DE-ramona-low', 'cassia': 'de_DE-kerstin-medium', 'kibellah': 'de_DE-lila_hokuspokus-high', 'pasqal': 'dii_de-DE', 'yrliet': 'de_DE-kerstin-medium', 'eogann': 'de_DE-pavoque-low', 'marazhai': 'miro_de-DE', 'ulfar': 'de_DE-jarvis-high'}
+BLOCKED = {'mls_026', 'mls_013', 'mls_024'}
+REVIEWED_GOOD = {'mls_017', 'mls_012', 'mls_011', 'mls_015', 'mls_020', 'mls_023', 'mls_009', 'mls_008', 'mls_004', 'mls_005', 'mls_018', 'mls_003', 'mls_007', 'mls_014'}
 
-def assign_voice(character_id, gender='unknown'):
+NAMED_NPCS = {'meister herimon', 'ravor', 'annis', 'seberian', 'magos tiberius mahla', 'theo orselio', 'inquisitor xavier calcazar', 'aishara', 'pilot raquel', 'enforcer bran', 'sergeant malgar', 'octaviana', 'stavros', 'izdrig batoshski', 'jarub', 'torra', 'vedka dunawski', 'glaito', 'magos gillenia zetta', 'meister anjelio', 'sergeant zarkov', 'ruban khroshovach', 'abel', 'arbitrator clayton', 'nomos', 'achilleas scalander', 'lucius', 'admiral saarhol', 'yart', 'enforcer klein', 'muaran', 'tanakia', 'enforcer holt', 'captain walz', 'avrilla vent', 'emelina', 'trazyn', 'tazarra', 'adeline', 'arbitrator stein', 'antonius', 'regina sauerback', 'claudius', 'juvenna von valancius', 'lord secundas', 'tarzus', 'stella', 'achilleas', 'anver', 'stella neutrona', 'kunrad voigtvir', 'chief kastaes', 'halbrandt', 'sergeant janur', 'trazyn der unendliche', 'anver cutter', 'diodas af irramon', 'enforcer sal', 'aurora', 'laria voigtvir', 'zarkov', 'enforcer hrotko', 'falco', 'theodora von valancius', 'aurelia orsellio', 'uralon der grausame', 'achilleas der folterer', 'enforcer neema', 'astartia werserian', 'arbitrator bryce', 'menas', 'theodora', 'bogul', 'bernart', 'lord inquisitor xavier calcazar'}
+GOOD_NPC_VOICES = set(FIXED.values()) | {NARRATOR, "de_DE-glados-high", "de_DE-glados-turret-high"}
+
+def assign_voice(character_id, gender='unknown', character_name=''):
     if not isinstance(character_id, str) or not character_id.strip() or len(character_id)>256:
         raise ValueError('Invalid character_id')
-    if gender not in ('male', 'female', 'unknown'):
+    if gender not in ('male', 'female', 'unknown', 'robot'):
         raise ValueError('Invalid gender')
     key = character_id.strip()
     if key == '__narrator__': return NARRATOR
-    if key in ASSIGNMENTS:
-        chosen = ASSIGNMENTS[key]
-        if chosen not in PROFILES: raise ValueError('Invalid saved profile')
-        return chosen
-    candidates = [p['id'] for p in PROFILES.values() if p['id'] not in RESERVED and p['gender_hint']==gender]
-    if not candidates: raise ValueError('No matching profiles')
-    chosen = min(candidates, key=lambda x: (list(ASSIGNMENTS.values()).count(x), x))
+    name = (character_name or (key[5:] if key.startswith('NAME:') else '')).strip().casefold()
+    fixed = FIXED.get(name)
+    if fixed is None:
+        matches = {v for n,v in FIXED.items() if re.search(r'(?<!\w)'+re.escape(n)+r'(?!\w)', name)}
+        if len(matches)==1: fixed = matches.pop()
+    if fixed and (gender == 'unknown' or PROFILES[fixed]['gender_hint'] in (gender, 'robot')):
+        chosen = fixed
+    else:
+        candidates = [p['id'] for p in PROFILES.values() if p['id'].startswith('mls_') and p['id'] not in BLOCKED and p['gender_hint']==gender]
+        if name in NAMED_NPCS and gender in ('male', 'female'):
+            premium = [p['id'] for p in PROFILES.values() if p['id'] in GOOD_NPC_VOICES and p['gender_hint'] == gender]
+            if premium:
+                candidates = premium
+        if gender == 'robot':
+            candidates = ['de_DE-glados-high','dii_de-DE','de_DE-glados-turret-high']
+        if not candidates:
+            candidates = [p['id'] for p in PROFILES.values() if p['id'] != NARRATOR and p['gender_hint']==gender and p['id'] not in BLOCKED]
+        if not candidates: raise ValueError('No matching profiles')
+        previous = ASSIGNMENTS.get(key)
+        if previous in candidates: return previous
+        preferred = [p for p in candidates if p in REVIEWED_GOOD] or candidates
+        chosen = min(preferred, key=lambda x: (list(ASSIGNMENTS.values()).count(x), x))
+    if ASSIGNMENTS.get(key) == chosen: return chosen
     updated = dict(ASSIGNMENTS, **{key:chosen})
     tmp = ASSIGN_PATH.with_suffix('.tmp')
     tmp.write_text(json.dumps(updated, ensure_ascii=False, indent=2), encoding='utf-8')
     tmp.replace(ASSIGN_PATH)
     ASSIGNMENTS[key] = chosen
-    print(f'Assigned: {key} -> {chosen}', flush=True)
+    print(f'Assigned: {key} | {character_name} -> {chosen}', flush=True)
     return chosen
 
 def select_voice(profile_id, text, emotion=None):
@@ -195,7 +216,7 @@ class Handler(BaseHTTPRequestHandler):
             if not text or len(text)>10000: raise ValueError('Invalid text length')
             profile = req.get('profile_id')
             if profile is None:
-                profile = assign_voice(req['character_id'], req.get('gender', 'unknown'))
+                profile = assign_voice(req['character_id'], req.get('gender', 'unknown'), req.get('character_name', ''))
             if profile not in PROFILES: raise ValueError('Unknown profile')
         except (ValueError, KeyError, TypeError, AttributeError) as e:
             self.json_reply(400, {'error':str(e)}); return
@@ -214,6 +235,6 @@ if __name__ == '__main__':
     if not (ROOT / 'voices' / 'de_DE-mls-medium_duration.onnx').is_file():
         raise SystemExit('Missing MLS duration model')
     with HTTPServer(('127.0.0.1', 8765), Handler) as server:
-        print(f'German TTS ready (0.8.0): {len(PROFILES)} profiles | http://127.0.0.1:8765', flush=True)
+        print(f'German TTS ready (0.9.0): {len(PROFILES)} profiles | http://127.0.0.1:8765', flush=True)
         try: server.serve_forever()
         except KeyboardInterrupt: print('Server stopped.')
