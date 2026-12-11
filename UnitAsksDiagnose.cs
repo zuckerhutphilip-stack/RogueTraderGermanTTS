@@ -64,6 +64,7 @@ namespace RogueTraderGermanTTS
                 var seg=segments.Count>0?segments[0]:new Segment{Speaker=name.Length>0?name:"Unbekannter Sprecher"};
                 seg.CharacterId=id.Length>0?"BP:"+id:"NAME:"+seg.Speaker;
                 seg.Gender=gender=="Male"?"male":gender=="Female"?"female":"unknown";
+                PlayerVoice.Apply(seg, unit);
                 seg.SpeechGroup=Group(name,S(Read(bp,"name"))+" "+ev); seg.EventCategory=category;
                 __state.Segment=seg; Suppress=true;
                 Main.ModEntry.Logger.Log("[ASK-TTS] "+name+" | "+seg.SpeechGroup+" | "+category+" | "+(seg.Text.Length>0?seg.Text:"ERSATZTEXT")+" | "+ev);
@@ -139,6 +140,7 @@ namespace RogueTraderGermanTTS
             "NARR_ArgentaIntroVO_01_Play",
             "NARR_ArgentaIntroVO_02_Play",
             "NARR_ArgentaIntroVO_03_Play",
+            "NARR_ArgentaIntroVOLoyal_Play",
             "NARR_ArgentaIntroAnverVO_Ship_Play",
             "NARR_ArgentaIntroAnverVO_KillTheBitch_Play",
             "DX_CSC_KunradRitual_Edeltrad_01_2_Play",

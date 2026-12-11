@@ -28,7 +28,7 @@ namespace RogueTraderGermanTTS
             {
                 TtsSettings.Initialize(modEntry);
                 new Harmony(modEntry.Info.Id).PatchAll();
-                modEntry.Logger.Log("GermanTTS 0.8.0 geladen!");
+                modEntry.Logger.Log("GermanTTS 0.9.0 geladen!");
                 TtsServerStartup.Start();
                 return true;
             }
@@ -41,9 +41,24 @@ namespace RogueTraderGermanTTS
         public string Speaker = "";
         public string Gender = "unknown";
         public string CharacterId = "";
+        public string? ProfileId;
         public string Text = "";
         public string SpeechGroup = "human_neutral";
         public string EventCategory = "";
+    }
+
+    internal static class PlayerVoice
+    {
+        internal static void Apply(Segment segment, object? entity)
+        {
+            if (segment.Speaker == "Erzaehler" || !(entity is Kingmaker.EntitySystem.Entities.BaseUnitEntity unit)) return;
+            if (!unit.IsMainCharacter) return;
+            string gender = unit.Gender.ToString();
+            if (gender == "Male") { segment.Gender = "male"; segment.ProfileId = "de_DE-thorsten-high"; }
+            else if (gender == "Female") { segment.Gender = "female"; segment.ProfileId = "de_DE-lila_hokuspokus-high"; }
+            else return;
+            Main.ModEntry.Logger.Log("[TTS-PLAYER] " + segment.Speaker + " | " + segment.Gender + " | " + segment.ProfileId);
+        }
     }
 
     public static class TextProcessor
@@ -86,6 +101,8 @@ namespace RogueTraderGermanTTS
         [DataMember(Name = "character_id")] public string Character = "";
         [DataMember(Name = "speech_group")] public string SpeechGroup = "human_neutral";
         [DataMember(Name = "event_category")] public string EventCategory = "";
+        [DataMember(Name = "character_name")] public string CharacterName = "";
+        [DataMember(Name = "profile_id", EmitDefaultValue = false)] public string? ProfileId;
         [DataMember(Name = "gender")] public string Gender = "unknown";
     }
 
@@ -188,7 +205,9 @@ namespace RogueTraderGermanTTS
                     Speed = TtsSettings.SpeedFactor,
                     Character = segment.Speaker == "Erzaehler" ? "__narrator__" : segment.CharacterId
                 };
+                payload.CharacterName = segment.Speaker;
                 payload.Gender = segment.Gender;
+                payload.ProfileId = segment.Speaker == "Erzaehler" ? null : segment.ProfileId;
                 payload.SpeechGroup = segment.SpeechGroup;
                 payload.EventCategory = segment.EventCategory;
                 byte[] body;
@@ -254,6 +273,7 @@ namespace RogueTraderGermanTTS
                     if (segment.Speaker == "Erzaehler") continue;
                     segment.Gender = gender;
                     segment.CharacterId = characterId;
+                    PlayerVoice.Apply(segment, __instance.CurrentSpeaker);
                 }
                 TtsPlayback.Begin(segments);
                 Main.ModEntry.Logger.Log("============================");

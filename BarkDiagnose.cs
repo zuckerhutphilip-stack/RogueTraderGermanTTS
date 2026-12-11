@@ -59,7 +59,7 @@ namespace RogueTraderGermanTTS
                 var g=Str(Read(entity,"Gender") ?? Read(bp,"Gender"));
                 var gender=g=="Male"?"male":g=="Female"?"female":"unknown";
                 __state.Segments=TextProcessor.Process(text,name,false);
-                foreach(var s in __state.Segments) { s.CharacterId=id.Length>0?"BP:"+id:"NAME:"+name; s.Gender=gender; }
+                foreach(var s in __state.Segments) { s.CharacterId=id.Length>0?"BP:"+id:"NAME:"+name; s.Gender=gender; PlayerVoice.Apply(s, entity); }
                 Mute=__state.Segments.Count>0;
                 Main.ModEntry.Logger.Log("[BARK-TTS] "+name+" | "+gender+" | BP:"+id+" | "+text);
             } catch(Exception ex) { Mute=false; __state.Segments.Clear(); Main.ModEntry.Logger.Log("[BARK-TTS-ERROR] "+ex); }
