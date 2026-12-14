@@ -1,0 +1,121 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Collections.Generic;
+using Newtonsoft.Json.Linq;
+
+namespace RogueTraderGermanTTS
+{
+    internal sealed class NativeVoiceData
+    {
+        internal sealed class Voice
+        {
+            internal readonly string Model;
+            internal readonly int SpeakerId;
+            internal Voice(JObject data)
+            {
+                Model = RequiredString(data["model"]);
+                if (Path.GetFileName(Model) != Model || !Model.EndsWith(".onnx", StringComparison.Ordinal))
+                    throw new InvalidDataException("Invalid model name: " + Model);
+                if (data["speaker_id"]?.Type != JTokenType.Integer)
+                    throw new InvalidDataException("Invalid speaker_id");
+                SpeakerId = data["speaker_id"]!.Value<int>();
+                if (SpeakerId < 0) throw new InvalidDataException("Negative speaker_id");
+            }
+        }
+        internal sealed class Profile
+        {
+            internal readonly string Id, Gender;
+            internal readonly Voice DefaultVoice;
+            internal readonly Dictionary<string, Voice> Emotions = new Dictionary<string, Voice>(StringComparer.Ordinal);
+            internal Profile(JObject data)
+            {
+                Id = RequiredString(data["id"]);
+                Gender = RequiredString(data["gender_hint"]);
+                DefaultVoice = new Voice(data);
+                if (data["emotion_variants"] is JObject variants)
+                    foreach (var item in variants.Properties())
+                        Emotions.Add(item.Name, new Voice((JObject)item.Value));
+                else if (data["emotion_variants"] != null)
+                    throw new InvalidDataException("Invalid emotion_variants: " + Id);
+            }
+        }
+        internal readonly Dictionary<string, Profile> Profiles = new Dictionary<string, Profile>(StringComparer.Ordinal);
+        internal readonly Dictionary<string, string> Assignments;
+        internal readonly Dictionary<string, string> Pronunciation;
+        internal readonly Dictionary<string, Dictionary<string, string[]>> Replacements = new Dictionary<string, Dictionary<string, string[]>>(StringComparer.Ordinal);
+        internal readonly string AssignmentPath;
+        private readonly Random random = new Random();
+        private readonly object gate = new object();
+        private static readonly HashSet<string> Categories = new HashSet<string>(
+            ("StartCombatReactionSpaceCombat WinCombatReactionSpaceCombat MoveOrderSpaceCombat FireMacroCannonsSpaceCombat LanceFireSpaceCombat LaunchTorpedosSpaceCombat ShieldSectionIsDownSpaceCombat EnemyShieldSectionIsDownSpaceCombat LowHealthSpaceCombat EnemyDeathSpaceCombat LowShieldSpaceCombat Aggro Pain Death Unconscious LowHealth CriticalHit Order Selected CantDo CheckSuccess CheckFail Discovery ReactToPetDiscovery OrderMove OrderMoveExploration MomentumAction EnemyDeath PartyMemberUnconscious PsychicPhenomena PerilsOfTheWarp HealingAlly BeingHealed EnemyMassDeath ThrowingGrenade FriendlyFire UsingCombatDrug AggroQuestionHuman AggroQuestionXenos AggroQuestionChaos AggroRaceAnswer OutOfAmmo").Split(' '), StringComparer.Ordinal);
+        private static string RequiredString(JToken? value)
+        {
+            if (value?.Type != JTokenType.String || string.IsNullOrWhiteSpace(value.Value<string>()))
+                throw new InvalidDataException("Expected nonempty string");
+            return value.Value<string>()!;
+        }
+        private static JObject ReadObject(string path) => JObject.Parse(File.ReadAllText(path));
+        private static Dictionary<string, string> ReadMap(string path)
+        {
+            var result = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (var item in ReadObject(path).Properties())
+            {
+                if (string.IsNullOrWhiteSpace(item.Name)) throw new InvalidDataException("Empty key: " + path);
+                result.Add(item.Name, RequiredString(item.Value));
+            }
+            return result;
+        }
+        internal NativeVoiceData(string root)
+        {
+            root = Path.GetFullPath(root);
+            var data = ReadObject(Path.Combine(root, "Sprecherprofile.json"));
+            foreach (var entry in (JArray)data["profiles"]!)
+            {
+                var profile = new Profile((JObject)entry);
+                Profiles.Add(profile.Id, profile);
+                foreach (var voice in new[] { profile.DefaultVoice }.Concat(profile.Emotions.Values))
+                {
+                    string model = Path.Combine(root, "voices", voice.Model);
+                    if (!File.Exists(model) || !File.Exists(model + ".json"))
+                        throw new FileNotFoundException("Missing model or config: " + model);
+                }
+            }
+            if (!File.Exists(Path.Combine(root, "voices", "de_DE-mls-medium_duration.onnx")))
+                throw new FileNotFoundException("Missing MLS duration model");
+            AssignmentPath = Path.Combine(root, "Charakterstimmen.json");
+            Assignments = File.Exists(AssignmentPath) ? ReadMap(AssignmentPath) : new Dictionary<string, string>(StringComparer.Ordinal);
+            Pronunciation = ReadMap(Path.Combine(root, "Aussprache.json"));
+            foreach (var group in ReadObject(Path.Combine(root, "Ersatztexte.json")).Properties())
+            {
+                var categories = new Dictionary<string, string[]>(StringComparer.Ordinal);
+                foreach (var category in ((JObject)group.Value).Properties())
+                {
+                    var texts = ((JArray)category.Value).Select(RequiredString).ToArray();
+                    if (texts.Length != 50 || texts.Distinct(StringComparer.Ordinal).Count() != 50)
+                        throw new InvalidDataException("Invalid replacement texts: " + group.Name + "/" + category.Name);
+                    categories.Add(category.Name, texts);
+                }
+                if (!Categories.SetEquals(categories.Keys)) throw new InvalidDataException("Invalid categories: " + group.Name);
+                Replacements.Add(group.Name, categories);
+            }
+            if (Replacements.Count != 12 || !Replacements.ContainsKey("human_neutral"))
+                throw new InvalidDataException("Invalid replacement groups");
+        }
+        internal Voice SelectVoice(string profileId, string? emotion = null)
+        {
+            var profile = Profiles[profileId];
+            return emotion != null && profile.Emotions.TryGetValue(emotion, out var voice) ? voice : profile.DefaultVoice;
+        }
+        internal string ResolveText(string text, string group = "human_neutral", string? category = null)
+        {
+            text = text.Trim();
+            if (text.Length != 0) return text;
+            if (!Replacements.TryGetValue(group, out var categories)) categories = Replacements["human_neutral"];
+            if (category == null) throw new ArgumentException("Missing event category");
+            var texts = categories[category];
+            lock (gate) return texts[random.Next(texts.Length)];
+        }
+        internal string Normalize(string text) => NativeTextPreparation.Normalize(text, Pronunciation);
+    }
+}

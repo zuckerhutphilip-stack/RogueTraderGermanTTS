@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Reflection;
 using HarmonyLib;
@@ -66,6 +66,7 @@ namespace RogueTraderGermanTTS
                 seg.Gender=gender=="Male"?"male":gender=="Female"?"female":"unknown";
                 PlayerVoice.Apply(seg, unit);
                 seg.SpeechGroup=Group(name,S(Read(bp,"name"))+" "+ev); seg.EventCategory=category;
+                seg.Category = CutsceneContext.IsActive() ? SpeechCategory.Cutscene : SpeechCategories.Command(category);
                 __state.Segment=seg; Suppress=true;
                 Main.ModEntry.Logger.Log("[ASK-TTS] "+name+" | "+seg.SpeechGroup+" | "+category+" | "+(seg.Text.Length>0?seg.Text:"ERSATZTEXT")+" | "+ev);
             } catch(Exception ex) { Main.ModEntry.Logger.Log("[ASK-ERROR] "+ex); }

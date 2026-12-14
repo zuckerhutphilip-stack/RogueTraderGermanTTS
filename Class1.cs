@@ -5,10 +5,9 @@ using System.IO;
 using System.Reflection;
 using System.Reflection.Emit;
 using System.Net;
-using System.Runtime.Serialization;
-using System.Runtime.Serialization.Json;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
+using System.Threading;
 using HarmonyLib;
 using UnityModManagerNet;
 using Kingmaker.Controllers.Dialog;
@@ -21,19 +20,39 @@ namespace RogueTraderGermanTTS
     public static class Main
     {
         public static UnityModManager.ModEntry ModEntry = null!;
+        internal static NativeTtsService Service = null!;
         public static bool Load(UnityModManager.ModEntry modEntry)
         {
             ModEntry = modEntry;
             try
             {
                 TtsSettings.Initialize(modEntry);
+                Service = new NativeTtsService(Path.Combine(modEntry.Path, "TTS"));
+                Application.quitting += Shutdown;
                 new Harmony(modEntry.Info.Id).PatchAll();
-                modEntry.Logger.Log("GermanTTS 0.9.0 geladen!");
-                TtsServerStartup.Start();
+                modEntry.Logger.Log("GermanTTS 0.9.3 geladen!");
                 return true;
             }
-            catch (Exception ex) { modEntry.Logger.Log(ex.ToString()); return false; }
+            catch (Exception ex) { Shutdown(); modEntry.Logger.Log(ex.ToString()); return false; }
         }
+        private static void Shutdown()
+        {
+            Application.quitting -= Shutdown;
+            Service?.Dispose();
+        }
+
+    }
+
+    internal enum SpeechCategory { Dialogue, Cutscene, Ambient, Combat, Movement }
+
+    internal static class SpeechCategories
+    {
+        internal static SynthesisPriority Priority(SpeechCategory category) =>
+            category == SpeechCategory.Dialogue || category == SpeechCategory.Cutscene ? SynthesisPriority.High :
+            category == SpeechCategory.Combat ? SynthesisPriority.Medium : SynthesisPriority.Low;
+        internal static SpeechCategory Command(string category) =>
+            category == "OrderMove" || category == "OrderMoveExploration" || category == "MoveOrderSpaceCombat"
+                ? SpeechCategory.Movement : SpeechCategory.Combat;
     }
 
     public sealed class Segment
@@ -45,6 +64,7 @@ namespace RogueTraderGermanTTS
         public string Text = "";
         public string SpeechGroup = "human_neutral";
         public string EventCategory = "";
+        internal SpeechCategory Category = SpeechCategory.Dialogue;
     }
 
     internal static class PlayerVoice
@@ -85,25 +105,12 @@ namespace RogueTraderGermanTTS
         {
             text = Regex.Replace(text, @"<[^>]+>", "");
             text = WebUtility.HtmlDecode(text);
-            text = Regex.Replace(text, @"\s+", " ").Trim().Trim('"', '„', '“', '”').Trim();
+            text = Regex.Replace(text, @"\s+", " ").Trim().Trim('"', '\u201E', '\u201C', '\u201D').Trim();
             if (string.IsNullOrWhiteSpace(text)) return;
             if (string.IsNullOrWhiteSpace(speaker)) speaker = "Unbekannter Sprecher";
             Main.ModEntry.Logger.Log("[TTS-SEGMENT] " + speaker + ": " + text);
             result.Add(new Segment { Speaker = speaker, Text = text });
         }
-    }
-
-    [DataContract]
-    public sealed class TtsRequest
-    {
-        [DataMember(Name = "speed")] public double Speed = 1.0;
-        [DataMember(Name = "text")] public string Text = "";
-        [DataMember(Name = "character_id")] public string Character = "";
-        [DataMember(Name = "speech_group")] public string SpeechGroup = "human_neutral";
-        [DataMember(Name = "event_category")] public string EventCategory = "";
-        [DataMember(Name = "character_name")] public string CharacterName = "";
-        [DataMember(Name = "profile_id", EmitDefaultValue = false)] public string? ProfileId;
-        [DataMember(Name = "gender")] public string Gender = "unknown";
     }
 
     public sealed class TtsResult
@@ -121,6 +128,8 @@ namespace RogueTraderGermanTTS
         private MemoryStream? audioStream;
         private Exception? playbackError;
         private int generation;
+        private SpeechCategory playingCategory;
+        private CancellationTokenSource? cancellation;
         public static void Begin(List<Segment> segments)
         {
             if (instance == null)
@@ -131,12 +140,19 @@ namespace RogueTraderGermanTTS
 
             }
             instance.Cancel();
-            if (segments.Count > 0) instance.StartCoroutine(instance.Play(segments, instance.generation));
+            if (segments.Count > 0)
+            {
+                instance.cancellation = new CancellationTokenSource();
+                instance.StartCoroutine(instance.Play(segments, instance.generation, instance.cancellation.Token));
+            }
         }
         public static void Stop() { if (instance != null) instance.Cancel(); }
         private void Cancel()
         {
             generation++;
+            cancellation?.Cancel();
+            cancellation?.Dispose();
+            cancellation = null;
             StopAllCoroutines();
             ReleaseClip();
         }
@@ -153,13 +169,15 @@ namespace RogueTraderGermanTTS
                 audioStream = null;
             }
         }
-        private IEnumerator Play(List<Segment> segments, int ticket)
+        private IEnumerator Play(List<Segment> segments, int ticket, CancellationToken token)
         {
             foreach (var segment in segments)
             {
-                var task = Task.Run(() => Fetch(segment));
+                if (TtsSettings.EffectiveVolume(segment.Category) <= 0f) continue;
+                var task = FetchAsync(segment, token);
                 while (!task.IsCompleted) yield return null;
-                if (ticket != generation) yield break;
+                if (ticket != generation || task.IsCanceled) yield break;
+                if (task.IsFaulted) { Main.ModEntry.Logger.Log("[TTS-ERROR] " + task.Exception); yield break; }
                 var result = task.Result;
                 if (result.Error != null || result.Audio == null)
                 {
@@ -180,7 +198,7 @@ namespace RogueTraderGermanTTS
                             System.Threading.Interlocked.Exchange(ref playbackError, args.Exception);
                     };
                     output.Init(reader);
-                    output.Volume = TtsSettings.Volume;
+                    playingCategory = segment.Category; output.Volume = TtsSettings.EffectiveVolume(playingCategory);
                     output.Play();
                     started = true;
                     Main.ModEntry.Logger.Log("[TTS-PLAY] " + segment.Speaker + " | " + result.Profile);
@@ -194,47 +212,12 @@ namespace RogueTraderGermanTTS
                 ReleaseClip();
             }
         }
-        internal static TtsResult Fetch(Segment segment)
+        internal static Task<TtsResult> FetchAsync(Segment segment, CancellationToken token)
         {
-            try
-            {
-                TtsServerStartup.EnsureReady();
-                var payload = new TtsRequest
-                {
-                    Text = segment.Text,
-                    Speed = TtsSettings.SpeedFactor,
-                    Character = segment.Speaker == "Erzaehler" ? "__narrator__" : segment.CharacterId
-                };
-                payload.CharacterName = segment.Speaker;
-                payload.Gender = segment.Gender;
-                payload.ProfileId = segment.Speaker == "Erzaehler" ? null : segment.ProfileId;
-                payload.SpeechGroup = segment.SpeechGroup;
-                payload.EventCategory = segment.EventCategory;
-                byte[] body;
-                using (var buffer = new MemoryStream())
-                {
-                    new DataContractJsonSerializer(typeof(TtsRequest)).WriteObject(buffer, payload);
-                    body = buffer.ToArray();
-                }
-                var request = (HttpWebRequest)WebRequest.Create("http://127.0.0.1:8765/synthesize");
-                request.Proxy = null;
-                request.Method = "POST";
-                request.ContentType = "application/json; charset=utf-8";
-                request.Timeout = 60000;
-                request.ReadWriteTimeout = 60000;
-                request.ContentLength = body.Length;
-                using (var stream = request.GetRequestStream()) stream.Write(body, 0, body.Length);
-                using (var response = (HttpWebResponse)request.GetResponse())
-                using (var stream = response.GetResponseStream())
-                using (var buffer = new MemoryStream())
-                {
-                    stream.CopyTo(buffer);
-                    return new TtsResult { Audio = buffer.ToArray(), Profile = response.Headers["X-TTS-Profile"] };
-                }
-            }
-            catch (Exception ex) { return new TtsResult { Error = ex.ToString() }; }
+            try { return Main.Service.FetchAsync(segment, (float)TtsSettings.SpeedFactor, SpeechCategories.Priority(segment.Category), token); }
+            catch (Exception ex) { return Task.FromResult(new TtsResult { Error = ex.ToString() }); }
         }
-        private void Update() { if (output != null) output.Volume = TtsSettings.Volume; }
+        private void Update() { if (output != null) output.Volume = TtsSettings.EffectiveVolume(playingCategory); }
         private void OnDestroy() { Cancel(); }
 
     }
@@ -268,8 +251,10 @@ namespace RogueTraderGermanTTS
                 }
                 Main.ModEntry.Logger.Log("[TTS-GENDER] " + speaker + " | " + gender + " | " + characterId);
                 var segments = TextProcessor.Process(text, speaker, cue.IsNarratorText);
+                var category = CutsceneContext.IsActive() ? SpeechCategory.Cutscene : SpeechCategory.Dialogue;
                 foreach (var segment in segments)
                 {
+                    segment.Category = category;
                     if (segment.Speaker == "Erzaehler") continue;
                     segment.Gender = gender;
                     segment.CharacterId = characterId;

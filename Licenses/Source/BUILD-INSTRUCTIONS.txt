@@ -1,0 +1,92 @@
+---
+
+# Deutsche Version
+
+Rogue Trader German TTS 0.9.3
+Modifiziertes Piper 1.8.0 – Nativer Windows-x64-Build
+
+**Voraussetzungen**
+
+- Visual Studio 2022 Build Tools mit C++-Unterstützung
+- CMake 3.26 oder neuer
+- Git
+- Windows SDK
+- ONNX Runtime 1.22.0
+- eSpeak NG, Commit 212928b394a96e8fd2096616bfd54e17845c48f6
+
+**Build-Anleitung**
+
+Öffne die x64 Native Tools Command Prompt für Visual Studio 2022 und wechsle in das Verzeichnis Piper-1.8.0-Modified\libpiper.
+
+Führe folgende Befehle aus:
+
+cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -DCMAKE_BUILD_TYPE=Release -DPIPER_BUILD_TESTS=OFF
+
+cmake --build build --config Release --parallel 12
+
+Die erstellte Bibliothek befindet sich unter build\Release\piper.dll.
+
+CMake lädt die benötigten externen Abhängigkeiten während des Build-Vorgangs herunter. Der Quellcode von eSpeak NG liegt zusätzlich separat bei.
+
+**Vorgenommene Änderungen**
+
+- Native MLS-Sprachsynthese
+- Dauersteuerung bei der MLS-Sprachsynthese
+- Verbesserte Satzverarbeitung
+- Reduzierte CPU-Auslastung im Leerlauf
+- Angepasste ONNX-Runtime-Konfiguration
+- Thread-sichere eSpeak-Phonemisierung
+- Verbessertes Laden der Sprachmodelle und verbesserte Fehlerbehandlung
+- Native Schnittstelle zur Fehlerausgabe
+
+**Lizenz**
+
+Der modifizierte Piper-Quellcode wird unter der GNU General Public License, Version 3, entsprechend den ursprünglichen Lizenzbedingungen weitergegeben.
+
+Weitere Informationen befinden sich in den beigefügten Lizenzdateien.
+
+---
+
+# Englische Version
+Rogue Trader German TTS 0.9.3
+Modified Piper 1.8.0 – Native Windows x64 Build
+
+**Dependencies**
+
+- Visual Studio 2022 Build Tools with C++ support
+- CMake 3.26 or newer
+- Git
+- Windows SDK
+- ONNX Runtime 1.22.0
+- eSpeak NG commit 212928b394a96e8fd2096616bfd54e17845c48f6
+
+**Build instructions**
+
+Open the x64 Native Tools Command Prompt for VS 2022 and navigate to Piper-1.8.0-Modified\libpiper.
+
+Run:
+
+cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -DCMAKE_BUILD_TYPE=Release -DPIPER_BUILD_TESTS=OFF
+
+cmake --build build --config Release --parallel 12
+
+The resulting library is located at build\Release\piper.dll.
+
+CMake retrieves the required external dependencies during the build. The eSpeak NG source code is also included separately.
+
+**Modifications**
+
+- Native MLS speech synthesis
+- Duration-controlled MLS inference
+- Improved sentence processing
+- Reduced CPU usage during idle periods
+- ONNX Runtime configuration adjustments
+- Thread-safe eSpeak phonemization
+- Improved model loading and error handling
+- Native error reporting interface
+
+**License**
+
+The modified Piper source code is distributed under the GNU General Public License, version 3, subject to the original licensing terms.
+
+See the accompanying license files for details.

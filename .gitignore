@@ -424,3 +424,15 @@ FodyWeavers.xsd
 
 # Official VS Code C# Dev Kit Extension exclusion
 #*.lscache
+
+# Rogue Trader German TTS
+/TTS/voices/
+/TTS/Native/
+/TTS/Ersatztexte.json
+/TTS/python/
+/UnityModManager/
+*.bak
+
+# Include bundled third-party source code
+!/Licenses/Source/
+!/Licenses/Source/**

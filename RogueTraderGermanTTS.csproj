@@ -1,60 +1,85 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-	<PropertyGroup>
-		<TargetFramework>netstandard2.1</TargetFramework>
-		<LangVersion>9.0</LangVersion>
-		<Version>0.8.0</Version>
-		<AssemblyVersion>0.8.0.0</AssemblyVersion>
-		<FileVersion>0.8.0.0</FileVersion>
-		<Nullable>enable</Nullable>
-		<PlatformTarget>AnyCPU</PlatformTarget>
-		<GamePath>C:\Program Files (x86)\Steam\steamapps\common\Warhammer 40,000 Rogue Trader\WH40KRT_Data\Managed</GamePath>
-	</PropertyGroup>
+    <PropertyGroup>
+        <!-- DE: Zielplattform der Mod.
+             EN: Target framework of the mod. -->
+        <TargetFramework>netstandard2.1</TargetFramework>
+        <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+        <LangVersion>9.0</LangVersion>
+        <Version>0.9.3</Version>
+        <AssemblyVersion>0.9.3.0</AssemblyVersion>
+        <FileVersion>0.9.3.0</FileVersion>
+        <Nullable>enable</Nullable>
+        <PlatformTarget>AnyCPU</PlatformTarget>
 
-	<ItemGroup>
-		<Reference Include="0Harmony">
-			<HintPath>$(GamePath)\0Harmony.dll</HintPath>
-			<Private>False</Private>
-		</Reference>
+        <!-- DE: Standardpfad für eine typische Steam-Installation.
+             EN: Default path for a typical Steam installation.
+             DE: Ein anderer Pfad kann beim Build mit -p:GamePath="..." übergeben werden.
+             EN: A different path can be supplied at build time with -p:GamePath="...".
+             DE: Ein bereits gesetzter GamePath-Wert wird nicht überschrieben.
+             EN: An already supplied GamePath value is not overwritten. -->
+        <GamePath Condition="'$(GamePath)' == ''">C:\Program Files (x86)\Steam\steamapps\common\Warhammer 40,000 Rogue Trader\WH40KRT_Data\Managed</GamePath>
+    </PropertyGroup>
 
-		<Reference Include="Code">
-			<HintPath>$(GamePath)\Code.dll</HintPath>
-			<Private>False</Private>
-		</Reference>
+    <!-- DE: Bricht den Build mit einer verständlichen Meldung ab, wenn die angegebene
+         Spielbibliothek nicht gefunden wird oder die zentrale Spielassembly fehlt.
+         EN: Stops the build with a clear message if the specified game directory
+         cannot be found or the main game assembly is missing. -->
+    <Target Name="ValidateGamePath" BeforeTargets="ResolveReferences">
+        <Error Condition="!Exists('$(GamePath)\Code.dll')"
+               Text="Rogue Trader game assemblies were not found. Set GamePath to the game's WH40KRT_Data\Managed directory, for example: dotnet build -c Release -p:GamePath=&quot;D:\SteamLibrary\steamapps\common\Warhammer 40,000 Rogue Trader\WH40KRT_Data\Managed&quot;. Current GamePath: $(GamePath)" />
+    </Target>
 
-		<Reference Include="Code.DialogueSystem.Interfaces">
-			<HintPath>$(GamePath)\Code.DialogueSystem.Interfaces.dll</HintPath>
-			<Private>False</Private>
-		</Reference>
+    <ItemGroup>
+        <Reference Include="0Harmony">
+            <HintPath>$(GamePath)\0Harmony.dll</HintPath>
+            <Private>False</Private>
+        </Reference>
 
-		<Reference Include="RogueTrader.GameCore">
-			<HintPath>$(GamePath)\RogueTrader.GameCore.dll</HintPath>
-			<Private>False</Private>
-		</Reference>
+        <Reference Include="Code">
+            <HintPath>$(GamePath)\Code.dll</HintPath>
+            <Private>False</Private>
+        </Reference>
 
-		<Reference Include="Kingmaker.Blueprints.Base">
-			<HintPath>$(GamePath)\Kingmaker.Blueprints.Base.dll</HintPath>
-			<Private>False</Private>
-		</Reference>
+        <Reference Include="Code.DialogueSystem.Interfaces">
+            <HintPath>$(GamePath)\Code.DialogueSystem.Interfaces.dll</HintPath>
+            <Private>False</Private>
+        </Reference>
 
-		<Reference Include="UnityEngine.CoreModule">
-			<HintPath>$(GamePath)\UnityEngine.CoreModule.dll</HintPath>
-			<Private>False</Private>
-		</Reference>
+        <Reference Include="RogueTrader.GameCore">
+            <HintPath>$(GamePath)\RogueTrader.GameCore.dll</HintPath>
+            <Private>False</Private>
+        </Reference>
 
-		<Reference Include="UnityEngine.IMGUIModule">
+        <Reference Include="Kingmaker.Blueprints.Base">
+            <HintPath>$(GamePath)\Kingmaker.Blueprints.Base.dll</HintPath>
+            <Private>False</Private>
+        </Reference>
+
+        <Reference Include="UnityEngine.CoreModule">
+            <HintPath>$(GamePath)\UnityEngine.CoreModule.dll</HintPath>
+            <Private>False</Private>
+        </Reference>
+
+        <Reference Include="UnityEngine.IMGUIModule">
             <HintPath>$(GamePath)\UnityEngine.IMGUIModule.dll</HintPath>
             <Private>False</Private>
         </Reference>
-        <Reference Include="UnityModManager">
-			<HintPath>UnityModManager\UnityModManager.dll</HintPath>
-			<Private>False</Private>
-		</Reference>
-	</ItemGroup>
 
-	<ItemGroup>
-	  <PackageReference Include="NAudio.Core" Version="2.2.1" />
-	  <PackageReference Include="NAudio.WinMM" Version="2.2.1" />
-	</ItemGroup>
+        <Reference Include="UnityModManager">
+            <HintPath>UnityModManager\UnityModManager.dll</HintPath>
+            <Private>False</Private>
+        </Reference>
+
+        <Reference Include="Newtonsoft.Json">
+            <HintPath>$(GamePath)\Newtonsoft.Json.dll</HintPath>
+            <Private>False</Private>
+        </Reference>
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="NAudio.Core" Version="2.2.1" />
+        <PackageReference Include="NAudio.WinMM" Version="2.2.1" />
+    </ItemGroup>
 
 </Project>

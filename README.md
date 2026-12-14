@@ -1,172 +1,210 @@
-
 # Rogue Trader German TTS
 
-**Version:** 0.9.0 – Public Beta  
-**Author:** Zuckerhutphilip  
-**Game:** Warhammer 40,000: Rogue Trader
+**Version:** 0.9.3 – Public Beta / Öffentliche Beta  
+**Author / Autor:** Zuckerhutphilip  
+**Game / Spiel:** Warhammer 40,000: Rogue Trader
 
-## Overview
+[Deutsch](#deutsch) | [English](#english)
 
-Rogue Trader German TTS provides real-time German AI-generated voice acting using a fully local text-to-speech system powered by Piper TTS.
+## Deutsch
 
-The mod features 249 speaker profiles, automatic voice generation, character-specific voice assignments, narration, dialogue replacement and configurable playback settings.
+### Übersicht
 
-No cloud services, API keys, subscriptions or internet connection are required during gameplay.
+Rogue Trader German TTS bietet eine KI-generierte deutsche Sprachausgabe in Echtzeit. Die Mod verwendet eine lokal ausgeführte, angepasste native Version von Piper 1.8.0. Auch ursprünglich englisch vertonte Dialoge werden auf Deutsch wiedergegeben.
 
-## What's New in Version 0.9.0
+- 249 Sprecherprofile und automatische, dauerhafte Charakterstimmenzuordnung
+- Festgelegte Stimmen für 13 Begleiter sowie geschlechtsabhängige Stimmen für den Spielercharakter
+- Vertonung von Dialogen, Erzählertexten, Zwischensequenzen, Umgebungsdialogen, Kampf- und Bewegungskommentaren
+- Einstellbare Sprechgeschwindigkeit und separate Lautstärkeregler
+- Lokale Verarbeitung ohne Cloud-Dienste, API-Schlüssel, Abonnements oder Internetverbindung während des Spiels
 
-- Improved automatic voice distribution and character assignments.
-- Fixed voice assignments for 13 companions.
-- Preferred use of high-quality voice models for selected named NPCs.
-- Automatic gender-based voice assignment for the player character, independent of the chosen character name.
-- Automatic correction of certain existing voice assignments.
-- Adjustments intended to prevent overlapping voice playback in a specific cutscene.
-- Updated Windows installer and manual installation package.
-- Preservation of existing user settings and character voice assignments during installation.
-- Updated German and English documentation.
+### Neuerungen in Version 0.9.3
 
-The player character voice assignment and the affected cutscene adjustment have not yet been fully tested in-game.
+- Native C++-Integration von Piper statt eingebetteter Python-Umgebung und HTTP-TTS-Server.
+- ONNX Runtime 1.22.0 und native MLS-Sprachsynthese mit Dauersteuerung.
+- RAM-abhängige Modellverwaltung mit automatischer Freigabe nicht benötigter Modelle bei Speicherdruck.
+- Priorisierte Synthesewarteschlange und Abbruch nicht mehr benötigter Sprachausgaben.
+- Verbesserte Satzverarbeitung, Fehlerbehandlung und reduzierte CPU-Aktivität im Leerlauf.
+- Gesamtlautstärke und separate Regler für Dialoge, Zwischensequenzen, Umgebungsdialoge, Kampf und Bewegung (jeweils 0–100 %).
+- Überarbeitete Installationspakete ohne Python-Laufzeit.
 
-## Source Code
+### Voraussetzungen und Installation
 
-This repository provides the mod's source code for transparency, technical inspection and security review.
+Benötigt werden Windows x64, das Spiel und ein bereits eingerichteter, kompatibler UnityModManager (UMM 0.25.0 wurde verwendet). UnityModManager ist nicht Bestandteil der Mod.
 
-It contains:
+Beende das Spiel vor der Installation.
 
-- C# mod source code
-- Visual Studio project and solution files
-- Python TTS server source code
-- Voice configuration files
-- Inno Setup installer script
-- Mod metadata
-- Selected third-party license notices
+**Installer (empfohlen):** Entpacke das heruntergeladene Installer-Paket, starte die Setup-Datei und folge den Anweisungen. Prüfe den vorgeschlagenen Mod-Ordner. Der Installer benötigt keine Administratorrechte und ist nicht digital signiert.
 
-The repository does not include game assemblies, compiled binaries, the portable Python environment, voice models or the replacement text database.
+**Manuell:** Entpacke den vollständigen Mod-Ordner `RogueTraderGermanTTS` in das UnityModManager-Verzeichnis des Spiels. Der standardmäßig verwendete Pfad lautet:
 
-Therefore, the source code repository itself is not a standalone playable distribution.
+```text
+%USERPROFILE%\AppData\LocalLow\Owlcat Games\Warhammer 40000 Rogue Trader\UnityModManager\RogueTraderGermanTTS
+```
 
-Complete installation packages are provided separately through GitHub Releases.
+`Info.json`, `RogueTraderGermanTTS.dll` und der Ordner `TTS` müssen direkt darin liegen. Starte das Spiel und aktiviere die Mod bei Bedarf in UnityModManager.
 
-Previous source code versions remain accessible through the repository's commit history.
+### Aktualisierung und Deinstallation
 
-## Build Requirements
+Sichere vor einem Update `Settings.xml` und `TTS\Charakterstimmen.json`, sofern vorhanden. Der Installer ist darauf ausgelegt, diese Dateien zu erhalten und veraltete Python-Komponenten zu entfernen. Eigene Änderungen im alten Python-Ordner können dabei verloren gehen.
 
-- Windows
-- .NET SDK 11.0.100 (tested version)
-- A local installation of Warhammer 40,000: Rogue Trader
-- UnityModManager.dll compatible with the game
-- NuGet access for restoring dependencies
+Bei einem manuellen Update empfiehlt sich nach der Sicherung ein sauberer Austausch des alten Mod-Ordners. Stelle anschließend die gesicherten Einstellungen und Charakterzuordnungen wieder her. Eine bloße Überkopie kann alte Python-Dateien zurücklassen.
 
-The project targets .NET Standard 2.1 and uses C# 9.0.
+Für die Deinstallation der Installer-Version verwende die Windows-App-Verwaltung. Bei manueller Installation entferne den Mod-Ordner bei geschlossenem Spiel. Sichere persönliche Einstellungen vorher, wenn du sie behalten möchtest.
 
-## Building the C# Mod
+### Einstellungen
 
-1. Download the source code from this repository.
-2. Locate the game's managed assemblies in:
+Die Einstellungen sind über UnityModManager erreichbar. Die Gesamtlautstärke und die jeweilige Kategorielautstärke werden miteinander multipliziert. Bei 0 % wird die betreffende Sprachausgabe stummgeschaltet; dies stellt nicht automatisch die englische Originalvertonung wieder her. Die Sprechgeschwindigkeit ist einstellbar. Einstellungen für Zwischensequenzen und Einheitenkommentare sowie eine Rücksetzfunktion sind vorhanden.
 
-   `Warhammer 40,000 Rogue Trader\WH40KRT_Data\Managed`
+### Quellcode und Kompilierung
 
-3. Adjust the GamePath property in RogueTraderGermanTTS.csproj if the game is installed in a different location.
-4. Create a UnityModManager directory in the project root.
-5. Place UnityModManager.dll inside that directory.
-6. Open a command prompt in the project directory.
-7. Execute:
+Das GitHub-Repository dient der Transparenz, technischen Prüfung und Sicherheitsanalyse. Es ist kein eigenständig spielbares Paket. Spielbibliotheken, fertige Binärdateien, Sprachmodelle und die Ersatztextdatenbank sind nicht Bestandteil des Mod-Quellcode-Repositorys. Frühere Versionen bleiben über die Commit-Historie zugänglich.
 
-   `dotnet restore RogueTraderGermanTTS.csproj`
+Voraussetzungen für den C#-Build:
 
-   `dotnet build RogueTraderGermanTTS.csproj -c Release`
+- Windows, .NET SDK 11.0.100 (getestete Version)
+- Lokale Spielinstallation und kompatible UnityModManager.dll
+- NuGet-Zugriff für die Wiederherstellung der Abhängigkeiten
 
-The compiled mod assembly will be located at:
+Das Projekt verwendet .NET Standard 2.1, C# 9.0, NAudio.Core 2.2.1 und NAudio.WinMM 2.2.1.
 
-`bin\Release\netstandard2.1\RogueTraderGermanTTS.dll`
+1. Lade den Quellcode herunter.
+2. Ermittle den Managed-Ordner des Spiels: `Warhammer 40,000 Rogue Trader\WH40KRT_Data\Managed`.
+3. Passe `GamePath` in `RogueTraderGermanTTS.csproj` an deine Installation an.
+4. Lege `UnityModManager.dll` im Unterordner `UnityModManager` des Projekts ab.
+5. Führe im Projektordner folgende Befehle aus:
 
-The project uses NAudio.Core 2.2.1 and NAudio.WinMM 2.2.1, which are restored through NuGet.
+```cmd
+dotnet restore RogueTraderGermanTTS.csproj
+dotnet build RogueTraderGermanTTS.csproj -c Release -p:Platform=AnyCPU
+```
 
-The build has been successfully tested with zero errors and two known assembly version conflict warnings involving System.Net.Http and System.IO.Compression.
+Ausgabe: `bin\Release\netstandard2.1\RogueTraderGermanTTS.dll`.
 
-Binary-identical reproduction of the distributed DLL has not yet been verified.
+Der C#-Build war erfolgreich mit zwei bekannten Assembly-Versionskonfliktwarnungen (System.Net.Http und System.IO.Compression). Eine binäridentische Reproduktion wurde nicht überprüft.
 
-## Python TTS Environment
+Die native Laufzeit verwendet Piper 1.8.0, ONNX Runtime 1.22.0, eSpeak NG und Microsoft Visual C++-Laufzeitbibliotheken. Der modifizierte Piper-Quellcode, eSpeak-Quellcode und die zweisprachige Build-Anleitung befinden sich in der Quellcodebeilage des vollständigen Pakets unter `Licenses\Source`. Für die native Kompilierung werden Visual Studio 2022 Build Tools, CMake 3.26 oder neuer, Git und ein Windows SDK benötigt. Ein erneuter Build allein aus dieser Beilage wurde nicht durchgeführt.
 
-The distributed mod uses an embedded 64-bit Python 3.11.9 environment with the following dependencies:
+### Installer erstellen
 
-- piper-tts 1.8.0
-- onnxruntime 1.32.0
-- numpy 2.4.6
-- pathvalidate 3.3.1
-- flatbuffers 25.12.19
-- packaging 26.4
-- protobuf 7.36.2
+Verwendet wird Inno Setup 7.1.1. Das Skript `Setup_0.9.3.iss` benötigt einen vollständigen Distributionsordner gemäß seiner `SourceFolder`-Definition, einschließlich Mod-DLL, nativer Laufzeit, Sprachmodellen, Konfigurationen und Lizenzbeilage. Öffne das Skript in Inno Setup und kompiliere es.
 
-The TTS server communicates locally through 127.0.0.1:8765.
+### Datenschutz und Sicherheit
 
-The mod automatically starts the local Python process and includes a mechanism to terminate it after the game closes.
+Die Sprachsynthese erfolgt innerhalb des Spielprozesses. Es wird kein Python-Prozess und kein lokaler HTTP-TTS-Server benötigt. Es erfolgen keine automatischen Downloads während des Spiels. Konfigurationen und Diagnoseprotokolle werden lokal gespeichert.
 
-The complete runtime additionally requires the voice models and replacement text database supplied with the distributed mod.
+### Entwicklungsstand
 
-## Installer
+Version 0.9.3 ist eine öffentliche Beta. Die deutsche Sprachausgabe wurde auf dem Entwicklungsrechner erfolgreich im Spiel getestet. Aussprachefehler, unpassende Stimmen, überlappende Sprachausgaben und weitere Einschränkungen sind möglich. Eine umfassende Kompatibilitätsprüfung auf anderen Rechnern oder Betriebssystemen wurde nicht durchgeführt. Emotionale Sprecherprofile werden noch nicht automatisch anhand des Dialogkontexts ausgewählt.
 
-The Windows installer was created using Inno Setup 7.1.1.
+Die Mod ist kostenlos. Fehlerberichte und konstruktives Feedback sind willkommen.
 
-The installer source is available at:
+## English
 
-`Installer\Setup.iss`
+### Overview
 
-Before compiling the installer, prepare the complete distribution directory at the location specified by the SourceFolder definition in Setup.iss.
+Rogue Trader German TTS provides real-time AI-generated German voice acting using a locally executed, modified native version of Piper 1.8.0. Originally English-voiced dialogue is also replaced with German speech.
 
-This directory must contain the compiled mod, runtime dependencies, Python environment, voice models, configuration files and applicable license notices.
+- 249 speaker profiles and automatic persistent character voice assignments
+- Fixed voices for 13 companions and gender-based player character voices
+- Voice acting for dialogue, narration, cutscenes, ambient dialogue, combat and movement comments
+- Adjustable speech speed and separate volume controls
+- No cloud services, API keys, subscriptions or internet connection required during gameplay
 
-Open Setup.iss in Inno Setup and compile the installer.
+### What's new in version 0.9.3
 
-The installer does not require administrator privileges and is not digitally signed.
+- Native C++ Piper integration replaces the embedded Python environment and HTTP TTS server.
+- ONNX Runtime 1.22.0 and native duration-controlled MLS synthesis.
+- RAM-dependent model management with automatic eviction of unnecessary models under memory pressure.
+- Prioritized synthesis queue and cancellation of obsolete speech requests.
+- Improved sentence processing, error handling and reduced idle CPU activity.
+- Master volume and separate dialogue, cutscene, ambient, combat and movement volume controls (0–100% each).
+- Updated installation packages without a Python runtime.
 
-The installer is designed to preserve existing user settings and character voice assignments.
+### Requirements and installation
 
-## Security and Privacy
+Windows x64, the game and an already configured compatible UnityModManager are required (UMM 0.25.0 was used). UnityModManager is not bundled with the mod.
 
-- Local text-to-speech processing
-- No external TTS services
-- No API keys
-- No automatic downloads during gameplay
-- Local configuration and diagnostic logging
+Close the game before installing.
 
-## Distribution
+**Installer (recommended):** Extract the downloaded installer package, launch the setup executable and follow the instructions. Verify the proposed mod directory. The installer does not require administrator privileges and is not digitally signed.
 
-The complete playable distribution is provided through the following platforms, subject to availability.
+**Manual:** Extract the complete `RogueTraderGermanTTS` folder into the game's UnityModManager directory. The default path is:
 
-### GitHub Releases
+```text
+%USERPROFILE%\AppData\LocalLow\Owlcat Games\Warhammer 40000 Rogue Trader\UnityModManager\RogueTraderGermanTTS
+```
 
-https://github.com/zuckerhutphilip-stack/RogueTraderGermanTTS/releases
+`Info.json`, `RogueTraderGermanTTS.dll` and the `TTS` folder must be directly inside this directory. Launch the game and enable the mod in UnityModManager if necessary.
 
-Two installation packages are provided:
+### Updating and uninstalling
 
-- **Installer:** Recommended for most users. Includes a Windows setup wizard and all required TTS runtime components.
-- **Manual:** Complete mod package for manual installation.
+Back up `Settings.xml` and `TTS\Charakterstimmen.json`, if present, before updating. The installer is designed to preserve these files and remove obsolete Python components. Custom changes inside the old Python directory may be lost.
 
-Both packages include the required voice models and portable Python environment.
+For manual updates, a clean replacement of the old mod folder after backing up these files is recommended. Restore your saved settings and character assignments afterwards. Simply overwriting the old installation may leave obsolete Python files behind.
 
-### Nexus Mods
+For installer-based installations, use Windows Apps settings to uninstall. For manual installations, remove the mod directory while the game is closed. Back up personal settings first if you wish to keep them.
 
-https://www.nexusmods.com/warhammer40kroguetrader/mods/733
+### Settings
 
-## Credits and Licensing
+Settings are available through UnityModManager. Master and category volume are multiplied. Setting a volume to 0% mutes the corresponding speech; it does not automatically restore the original English voice acting. Speech speed is adjustable. Cutscene and unit comment settings and a reset function are available.
 
-Developed by Zuckerhutphilip.
+### Source code and building
 
-AI-assisted development was used extensively during the creation of this mod.
+The GitHub repository provides source code for transparency, technical inspection and security review. It is not a standalone playable distribution. Game assemblies, compiled binaries, voice models and the replacement text database are not included in the mod source repository. Previous versions remain accessible through the commit history.
 
-Third-party components and voice models remain subject to their respective licenses and permissions.
+C# build requirements:
 
-Publication of this repository does not grant a general license to redistribute or modify the author's own source code.
+- Windows, .NET SDK 11.0.100 (tested version)
+- Local game installation and compatible UnityModManager.dll
+- NuGet access to restore dependencies
 
-This is an unofficial fan-made modification and is not affiliated with or endorsed by Owlcat Games or Games Workshop.
+The project targets .NET Standard 2.1 and uses C# 9.0, NAudio.Core 2.2.1 and NAudio.WinMM 2.2.1.
 
-## Development Status
+1. Download the source code.
+2. Locate the game's managed assemblies: `Warhammer 40,000 Rogue Trader\WH40KRT_Data\Managed`.
+3. Adjust `GamePath` in `RogueTraderGermanTTS.csproj` to match your installation.
+4. Place `UnityModManager.dll` inside the project's `UnityModManager` subdirectory.
+5. Run the following commands in the project directory:
 
-Version 0.9.0 is a Public Beta.
+```cmd
+dotnet restore RogueTraderGermanTTS.csproj
+dotnet build RogueTraderGermanTTS.csproj -c Release -p:Platform=AnyCPU
+```
 
-Pronunciation issues, incorrect voice assignments, overlapping voice playback and other limitations may occur.
+Output: `bin\Release\netstandard2.1\RogueTraderGermanTTS.dll`.
 
-The mod remains under active development. Bug reports and constructive feedback are welcome.
+The C# build succeeded with two known assembly version conflict warnings (System.Net.Http and System.IO.Compression). Binary-identical reproduction has not been verified.
 
-The mod is provided free of charge.
+The native runtime uses Piper 1.8.0, ONNX Runtime 1.22.0, eSpeak NG and Microsoft Visual C++ runtime libraries. Modified Piper source, eSpeak source and bilingual build instructions are included under `Licenses\Source` in the complete distribution. Native compilation requires Visual Studio 2022 Build Tools, CMake 3.26 or newer, Git and a Windows SDK. A fresh build solely from the included source bundle has not been performed.
+
+### Building the installer
+
+Inno Setup 7.1.1 is used. The `Setup_0.9.3.iss` script requires a complete distribution directory matching its `SourceFolder` definition, including the mod DLL, native runtime, voice models, configuration and license files. Open the script in Inno Setup and compile it.
+
+### Security and privacy
+
+Speech synthesis runs inside the game process. No Python process or local HTTP TTS server is required. No automatic downloads occur during gameplay. Configuration and diagnostic logs are stored locally.
+
+### Development status
+
+Version 0.9.3 is a public beta. German speech playback was successfully tested in-game on the development computer. Pronunciation issues, inappropriate voice assignments, overlapping playback and other limitations may occur. Comprehensive compatibility testing on other computers or operating systems has not been performed. Emotional voice variants are not yet selected automatically based on dialogue context.
+
+The mod is free of charge. Bug reports and constructive feedback are welcome.
+
+## Downloads / Distribution
+
+- GitHub Releases: https://github.com/zuckerhutphilip-stack/RogueTraderGermanTTS/releases
+- Nexus Mods: https://www.nexusmods.com/warhammer40kroguetrader/mods/733
+
+Installer and manual packages are intended to be available subject to platform approval and release status.
+
+## Credits and licensing / Danksagung und Lizenzen
+
+Developed by / Entwickelt von Zuckerhutphilip.
+
+AI-assisted development was used extensively. / Bei der Entwicklung wurde umfangreich KI-Unterstützung eingesetzt.
+
+Third-party components and voice models remain subject to their respective licenses and permissions. Modified Piper code is distributed under the applicable GNU GPL terms. See the accompanying `Licenses` directory. Publication does not grant a general license to the author's own code beyond rights required by applicable licenses. / Drittanbieterkomponenten und Sprachmodelle unterliegen ihren jeweiligen Lizenzen und Genehmigungen. Der modifizierte Piper-Code wird unter den geltenden GNU-GPL-Bedingungen weitergegeben. Siehe den beigefügten Ordner `Licenses`. Die Veröffentlichung gewährt keine allgemeine Lizenz am eigenen Code des Autors über die Rechte hinaus, die sich aus anwendbaren Lizenzen ergeben.
+
+This is an unofficial fan-made modification, not affiliated with or endorsed by Owlcat Games or Games Workshop. / Dies ist eine inoffizielle Fan-Modifikation ohne Verbindung zu oder Unterstützung durch Owlcat Games oder Games Workshop.

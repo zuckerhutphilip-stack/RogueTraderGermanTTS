@@ -1,8 +1,9 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
 using System.Threading.Tasks;
+using System.Threading;
 using HarmonyLib;
 using UnityEngine;
 using NAudio.Wave;
@@ -42,7 +43,8 @@ namespace RogueTraderGermanTTS
             __state = new State();
             __state.Outer = Depth == 0; Depth++; __state.Entered = true;
             if(!__state.Outer || UnitAsksDiagnose.InsideAsk) return;
-            if(!TtsSettings.Cutscenes && CutsceneContext.IsActive()) return;
+            bool cutscene = CutsceneContext.IsActive();
+            if(!TtsSettings.Cutscenes && cutscene) return;
             Mute = false;
             try {
                 object? entity = null; string text = "", name = "";
@@ -59,7 +61,7 @@ namespace RogueTraderGermanTTS
                 var g=Str(Read(entity,"Gender") ?? Read(bp,"Gender"));
                 var gender=g=="Male"?"male":g=="Female"?"female":"unknown";
                 __state.Segments=TextProcessor.Process(text,name,false);
-                foreach(var s in __state.Segments) { s.CharacterId=id.Length>0?"BP:"+id:"NAME:"+name; s.Gender=gender; PlayerVoice.Apply(s, entity); }
+                foreach(var s in __state.Segments) { s.Category = cutscene ? SpeechCategory.Cutscene : SpeechCategory.Ambient; s.CharacterId=id.Length>0?"BP:"+id:"NAME:"+name; s.Gender=gender; PlayerVoice.Apply(s, entity); }
                 Mute=__state.Segments.Count>0;
                 Main.ModEntry.Logger.Log("[BARK-TTS] "+name+" | "+gender+" | BP:"+id+" | "+text);
             } catch(Exception ex) { Mute=false; __state.Segments.Clear(); Main.ModEntry.Logger.Log("[BARK-TTS-ERROR] "+ex); }
@@ -126,6 +128,8 @@ namespace RogueTraderGermanTTS
             if(remaining<needed) f.SetValue(h,needed);
         }
         bool protectDuration;
+        private SpeechCategory playingCategory;
+        readonly CancellationTokenSource cancellation = new CancellationTokenSource();
         object? handle; WaveOutEvent? output; WaveFileReader? reader; MemoryStream? stream;
         public static void Begin(object h,List<Segment> segments)
         {
@@ -134,22 +138,24 @@ namespace RogueTraderGermanTTS
             var go=new GameObject("GermanTTS-Bark"); DontDestroyOnLoad(go);
             var a=go.AddComponent<BarkAudio>(); a.handle=h; a.protectDuration=h.GetType().FullName=="Kingmaker.Code.UI.MVVM.VM.Bark.BarkHandle" || h.GetType().FullName=="Kingmaker.Code.UI.MVVM.VM.Bark.SubtitleBarkHandle"; Active.Add(h,a); Main.ModEntry.Logger.Log("[BARK-DIAG-BEGIN] id="+System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(h)+" remaining="+Remaining(h)); a.StartCoroutine(a.Play(segments));
         }
-        public static void End(object h) { if(Active.TryGetValue(h,out var a)) { Active.Remove(h); a.StopAllCoroutines(); a.Release(); Destroy(a.gameObject); } }
+        public static void End(object h) { if(Active.TryGetValue(h,out var a)) { Active.Remove(h); a.cancellation.Cancel(); a.StopAllCoroutines(); a.Release(); Destroy(a.gameObject); } }
         void Release() { try { output?.Dispose(); } catch {} output=null; try { reader?.Dispose(); stream?.Dispose(); } catch {} reader=null; stream=null; }
         IEnumerator Play(List<Segment> segments)
         {
             foreach(var s in segments) {
-                var watch=System.Diagnostics.Stopwatch.StartNew(); var task=Task.Run(()=>TtsPlayback.Fetch(s)); while(!task.IsCompleted) yield return null;
-                if(task.IsFaulted || task.IsCanceled) { Main.ModEntry.Logger.Log("[BARK-TTS-ERROR] "+task.Exception); break; }
+                if (TtsSettings.EffectiveVolume(s.Category) <= 0f) continue;
+                var watch=System.Diagnostics.Stopwatch.StartNew(); var task=TtsPlayback.FetchAsync(s,cancellation.Token); while(!task.IsCompleted) yield return null;
+                if(task.IsCanceled) break;
+                if(task.IsFaulted) { Main.ModEntry.Logger.Log("[BARK-TTS-ERROR] "+task.Exception); break; }
                 var r=task.Result; if(r.Audio==null) { Main.ModEntry.Logger.Log("[BARK-TTS-ERROR] "+r.Error); break; }
                 bool started=false;
-                try { stream=new MemoryStream(r.Audio,false); reader=new WaveFileReader(stream); output=new WaveOutEvent{DeviceNumber=-1,DesiredLatency=100}; output.Init(reader); output.Volume=TtsSettings.Volume; ProtectDuration(handle!); output.Play(); started=true; Main.ModEntry.Logger.Log("[BARK-DIAG-PLAY] id="+System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(handle!)+" fetch_ms="+watch.ElapsedMilliseconds+" duration="+reader.TotalTime+" remaining="+Remaining(handle!)); Main.ModEntry.Logger.Log("[BARK-PLAY] "+s.Speaker+" | "+r.Profile); } catch(Exception ex) { Main.ModEntry.Logger.Log("[BARK-TTS-ERROR] "+ex); }
+                try { stream=new MemoryStream(r.Audio,false); reader=new WaveFileReader(stream); output=new WaveOutEvent{DeviceNumber=-1,DesiredLatency=100}; output.Init(reader); playingCategory = s.Category; output.Volume=TtsSettings.EffectiveVolume(playingCategory); ProtectDuration(handle!); output.Play(); started=true; Main.ModEntry.Logger.Log("[BARK-DIAG-PLAY] id="+System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(handle!)+" fetch_ms="+watch.ElapsedMilliseconds+" duration="+reader.TotalTime+" remaining="+Remaining(handle!)); Main.ModEntry.Logger.Log("[BARK-PLAY] "+s.Speaker+" | "+r.Profile); } catch(Exception ex) { Main.ModEntry.Logger.Log("[BARK-TTS-ERROR] "+ex); }
                 if(!started) break;
                 yield return null; while(output!=null && output.PlaybackState==PlaybackState.Playing) yield return null; Main.ModEntry.Logger.Log("[BARK-DIAG-END] id="+System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(handle!)+" position="+reader?.CurrentTime+" total="+reader?.TotalTime); Release();
             }
             if(handle!=null) End(handle);
         }
-        void Update() { if(output!=null) output.Volume=TtsSettings.Volume; }
-        void OnDestroy() { Release(); if(handle!=null && Active.TryGetValue(handle,out var a) && ReferenceEquals(a,this)) Active.Remove(handle); }
+        void Update() { if(output!=null) output.Volume=TtsSettings.EffectiveVolume(playingCategory); }
+        void OnDestroy() { cancellation.Cancel(); cancellation.Dispose(); Release(); if(handle!=null && Active.TryGetValue(handle,out var a) && ReferenceEquals(a,this)) Active.Remove(handle); }
     }
 }

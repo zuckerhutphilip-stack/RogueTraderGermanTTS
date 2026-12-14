@@ -1,0 +1,26 @@
+Microsoft Visual C++ Runtime – Visual Studio 2022
+
+Included files / Enthaltene Dateien:
+
+- msvcp140.dll
+- msvcp140_1.dll
+- vcruntime140.dll
+- vcruntime140_1.dll
+
+Copyright Microsoft Corporation.
+
+**Deutsch**
+
+Die enthaltenen Microsoft Visual C++-Laufzeitbibliotheken stammen aus dem offiziellen Microsoft Visual Studio 2022 Redistributable-Verzeichnis und werden unverändert mitgeliefert.
+
+Die Weitergabe unterliegt den Microsoft-Softwarelizenzbedingungen.
+
+**English**
+
+The included Microsoft Visual C++ runtime libraries originate from the official Microsoft Visual Studio 2022 Redistributable directory and are distributed without modification.
+
+Redistribution is subject to the Microsoft Software License Terms.
+
+Official redistribution information / Offizielle Weiterverteilungsinformationen:
+
+https://learn.microsoft.com/en-us/visualstudio/releases/2022/redistribution
