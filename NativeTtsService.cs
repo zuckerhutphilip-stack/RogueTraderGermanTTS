@@ -36,10 +36,10 @@ namespace RogueTraderGermanTTS
                     string resolved = data.ResolveText(text, group, category);
                     if (resolved.Length == 0 || resolved.Length > 10000)
                         throw new ArgumentException("Invalid text length");
-                    resolved = data.Normalize(resolved);
                     string profile = name == "Erzaehler" ? assignment.Assign("__narrator__") :
                         explicitProfile ?? assignment.Assign(character, gender, name);
                     var voice = data.SelectVoice(profile);
+                    resolved = data.Normalize(resolved, voice.Model);
                     token.ThrowIfCancellationRequested();
                     var audio = models.Synthesize(voice.Model, resolved, voice.SpeakerId, speed);
                     token.ThrowIfCancellationRequested();

@@ -16,9 +16,48 @@ namespace RogueTraderGermanTTS
         private static int Value(char c) => c switch
         { 'I' => 1, 'V' => 5, 'X' => 10, 'L' => 50, 'C' => 100, 'D' => 500, 'M' => 1000, _ => throw new ArgumentException("Invalid Roman numeral") };
 
-        internal static string Normalize(string text, IReadOnlyDictionary<string, string>? dictionary = null)
+        internal sealed class Prepared
         {
-            text = Roman.Replace(text, m =>
+            private readonly Dictionary<string, string> rules;
+            private readonly Regex? matcher;
+
+            internal Prepared(IReadOnlyDictionary<string, string> dictionary)
+            {
+                rules = dictionary.ToDictionary(k => k.Key, k => k.Value, StringComparer.Ordinal);
+                if (rules.Count != 0)
+                {
+                    string alternatives = string.Join("|", rules.Keys.OrderByDescending(k => k.Length).ThenBy(k => k, StringComparer.Ordinal).Select(Regex.Escape));
+                    matcher = new Regex("(?<!" + Word + ")(?:" + alternatives + ")(?!" + Word + ")", RegexOptions.CultureInvariant);
+                }
+            }
+
+            internal string Normalize(string text, NativeVerifiedPronunciation? verified = null)
+            {
+                // Explicit markers are never subjected to the additional dictionary.
+                if (text.IndexOf("[[", StringComparison.Ordinal) >= 0 || text.IndexOf("]]", StringComparison.Ordinal) >= 0 ||
+                    (verified != null && matcher != null && matcher.IsMatch(text))) verified = null;
+                string Gap(string value)
+                {
+                    string normalized = NormalizeRomans(value);
+                    return verified == null ? normalized : verified.Apply(normalized);
+                }
+                var result = new System.Text.StringBuilder(text.Length);
+                int offset = 0;
+                if (matcher != null)
+                    foreach (Match match in matcher.Matches(text))
+                    {
+                        result.Append(Gap(text.Substring(offset, match.Index - offset)));
+                        result.Append(rules[match.Value]);
+                        offset = match.Index + match.Length;
+                    }
+                result.Append(Gap(text.Substring(offset)));
+                return result.ToString();
+            }
+        }
+
+        private static string NormalizeRomans(string text)
+        {
+            return Roman.Replace(text, m =>
             {
                 string name = m.Groups[1].Value, roman = m.Groups[3].Value;
                 if (!Canonical.IsMatch(roman) || (roman.Length == 1 && !SingleContext.Contains(name))) return m.Value;
@@ -30,12 +69,9 @@ namespace RogueTraderGermanTTS
                 }
                 return name + m.Groups[2].Value + value.ToString(CultureInfo.InvariantCulture);
             });
-            if (dictionary != null && dictionary.Count != 0)
-            {
-                string alternatives = string.Join("|", dictionary.Keys.OrderByDescending(k => k.Length).Select(Regex.Escape));
-                text = Regex.Replace(text, "(?<!" + Word + ")(?:" + alternatives + ")(?!" + Word + ")", m => dictionary[m.Value]);
-            }
-            return text;
         }
+
+        internal static string Normalize(string text, IReadOnlyDictionary<string, string>? dictionary = null)
+            => dictionary == null ? NormalizeRomans(text) : new Prepared(dictionary).Normalize(text);
     }
 }

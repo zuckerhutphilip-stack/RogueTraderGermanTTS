@@ -26,6 +26,7 @@
 #endif
 
 #include <espeak-ng/speak_lib.h>
+#include "rt_phonemizer.hpp"
 
 using json = nlohmann::json;
 
@@ -114,6 +115,7 @@ auto piper_create_with_options(const piper_create_options *options)
 
   auto synth = std::make_unique<piper_synthesizer>();
   synth->phoneme_type = phoneme_type;
+  synth->rt_ramona = std::filesystem::path(model_path).filename() == "de_DE-ramona-low.onnx";
 
   // Load config options
   synth->espeak_voice = "en-us"; // default
@@ -520,6 +522,11 @@ auto piper_synthesize_start(struct piper_synthesizer *synth, const char *text,
       throw std::runtime_error("Invalid synthesis state or input");
     }
 
+    if (synth->rt_ramona || std::string(text).find("[[") != std::string::npos) {
+      sentence_phonemes[0] = rt_marked_phonemes(synth, text, false);
+      break;
+    }
+
     std::size_t current_idx = 0;
     const void *text_ptr = text;
     while (text_ptr != nullptr) {
@@ -600,7 +607,9 @@ auto piper_synthesize_start(struct piper_synthesizer *synth, const char *text,
 
     sentence_codepoints.push_back(PHONEME_SEPARATOR);
 
-    auto phonemes_norm = una::norm::to_nfd_utf8(phonemes_str);
+    auto phonemes_norm = synth->phoneme_type == PhonemeType::Espeak
+        ? rt_model_normalize(synth, phonemes_str, false)
+        : una::norm::to_nfd_utf8(phonemes_str);
     auto phonemes_range = una::ranges::utf8_view{phonemes_norm};
     auto phonemes_iter = phonemes_range.begin();
     auto phonemes_end = phonemes_range.end();

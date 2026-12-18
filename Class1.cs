@@ -30,7 +30,7 @@ namespace RogueTraderGermanTTS
                 Service = new NativeTtsService(Path.Combine(modEntry.Path, "TTS"));
                 Application.quitting += Shutdown;
                 new Harmony(modEntry.Info.Id).PatchAll();
-                modEntry.Logger.Log("GermanTTS 0.9.3 geladen!");
+                modEntry.Logger.Log("GermanTTS 0.9.5 geladen!");
                 return true;
             }
             catch (Exception ex) { Shutdown(); modEntry.Logger.Log(ex.ToString()); return false; }
@@ -47,6 +47,8 @@ namespace RogueTraderGermanTTS
 
     internal static class SpeechCategories
     {
+        internal static bool IsLowPriority(SpeechCategory category) => category == SpeechCategory.Combat || category == SpeechCategory.Movement;
+
         internal static SynthesisPriority Priority(SpeechCategory category) =>
             category == SpeechCategory.Dialogue || category == SpeechCategory.Cutscene ? SynthesisPriority.High :
             category == SpeechCategory.Combat ? SynthesisPriority.Medium : SynthesisPriority.Low;
@@ -123,6 +125,8 @@ namespace RogueTraderGermanTTS
     public sealed class TtsPlayback : MonoBehaviour
     {
         private static TtsPlayback? instance;
+        private bool priorityActive;
+        internal static bool HasPrioritySpeech => instance != null && instance.priorityActive;
         private WaveOutEvent? output;
         private WaveFileReader? reader;
         private MemoryStream? audioStream;
@@ -150,6 +154,7 @@ namespace RogueTraderGermanTTS
         private void Cancel()
         {
             generation++;
+            priorityActive = false;
             cancellation?.Cancel();
             cancellation?.Dispose();
             cancellation = null;
@@ -171,6 +176,10 @@ namespace RogueTraderGermanTTS
         }
         private IEnumerator Play(List<Segment> segments, int ticket, CancellationToken token)
         {
+            priorityActive = segments.Exists(s => !SpeechCategories.IsLowPriority(s.Category) && TtsSettings.EffectiveVolume(s.Category) > 0f);
+            if (priorityActive) BarkAudio.StopLowPriority();
+            try
+            {
             foreach (var segment in segments)
             {
                 if (TtsSettings.EffectiveVolume(segment.Category) <= 0f) continue;
@@ -211,6 +220,8 @@ namespace RogueTraderGermanTTS
                 if (error != null) Main.ModEntry.Logger.Log("[TTS-AUDIO-ERROR] " + error);
                 ReleaseClip();
             }
+            }
+            finally { if (ticket == generation) priorityActive = false; }
         }
         internal static Task<TtsResult> FetchAsync(Segment segment, CancellationToken token)
         {

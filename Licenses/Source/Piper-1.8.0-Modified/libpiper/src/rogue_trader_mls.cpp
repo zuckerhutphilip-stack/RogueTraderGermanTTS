@@ -3,6 +3,7 @@
 
 #define LIBESPEAK_NG_EXPORT
 #include <espeak-ng/speak_lib.h>
+#include "rt_phonemizer.hpp"
 #include <string>
 #include <exception>
 #include <vector>
@@ -36,6 +37,10 @@ extern "C" EXPORT_SYMBOL int rt_phonemize(
 
         std::vector<std::string> groups;
         std::string current;
+
+        if (std::string(text).find("[[") != std::string::npos) {
+            groups.push_back(rt_marked_phonemes(synth, text, true));
+        } else {
 
         const void* text_ptr = text;
 
@@ -95,12 +100,14 @@ extern "C" EXPORT_SYMBOL int rt_phonemize(
         if (!current.empty())
             groups.push_back(current);
 
+        }
+
         synth->chunk_phonemes.clear();
 
         for (const auto& group : groups)
         {
             auto normalized =
-                una::norm::to_nfd_utf8(group);
+                rt_model_normalize(synth, group, true);
 
             std::vector<Phoneme> cleaned;
             bool in_flag = false;
@@ -283,7 +290,7 @@ extern "C" EXPORT_SYMBOL int rt_synthesize_mls(
         std::vector<float> overrides(ids.size(), -1.0f);
 
         for (size_t i = first; i < end; ++i)
-            factors[i] = 1.25f / speed;
+            factors[i] = 1.25f / (speed * 1.5f);
 
         const float pause = static_cast<float>(
             std::round(1.5 * sr / hop));

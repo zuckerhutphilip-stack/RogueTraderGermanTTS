@@ -43,6 +43,8 @@ namespace RogueTraderGermanTTS
         internal readonly Dictionary<string, Profile> Profiles = new Dictionary<string, Profile>(StringComparer.Ordinal);
         internal readonly Dictionary<string, string> Assignments;
         internal readonly Dictionary<string, string> Pronunciation;
+        private readonly NativeTextPreparation.Prepared preparedPronunciation;
+        private readonly Dictionary<string, NativeVerifiedPronunciation> verifiedPronunciation;
         internal readonly Dictionary<string, Dictionary<string, string[]>> Replacements = new Dictionary<string, Dictionary<string, string[]>>(StringComparer.Ordinal);
         internal readonly string AssignmentPath;
         private readonly Random random = new Random();
@@ -86,6 +88,8 @@ namespace RogueTraderGermanTTS
             AssignmentPath = Path.Combine(root, "Charakterstimmen.json");
             Assignments = File.Exists(AssignmentPath) ? ReadMap(AssignmentPath) : new Dictionary<string, string>(StringComparer.Ordinal);
             Pronunciation = ReadMap(Path.Combine(root, "Aussprache.json"));
+            preparedPronunciation = new NativeTextPreparation.Prepared(Pronunciation);
+            verifiedPronunciation = LoadVerifiedPronunciation(root);
             foreach (var group in ReadObject(Path.Combine(root, "Ersatztexte.json")).Properties())
             {
                 var categories = new Dictionary<string, string[]>(StringComparer.Ordinal);
@@ -116,6 +120,47 @@ namespace RogueTraderGermanTTS
             var texts = categories[category];
             lock (gate) return texts[random.Next(texts.Length)];
         }
-        internal string Normalize(string text) => NativeTextPreparation.Normalize(text, Pronunciation);
+        internal string Normalize(string text, string model)
+            => preparedPronunciation.Normalize(text, NativeVerifiedPronunciation.ForModel(verifiedPronunciation, model));
+
+        private static Dictionary<string, NativeVerifiedPronunciation> LoadVerifiedPronunciation(string root)
+        {
+            string path = Path.Combine(root, "Aussprache_117_27_001_Modelle.json");
+            var disabled = new Dictionary<string, NativeVerifiedPronunciation>(StringComparer.Ordinal);
+            if (!File.Exists(path)) return disabled;
+            try
+            {
+                byte[] bytes = File.ReadAllBytes(path);
+                if (NativeVerifiedPronunciation.HashBytes(bytes) != "c58381c4e70b78cd9a7ae91ef2e298eb0b69cfc9a3593e25681231c339185cd6")
+                    throw new InvalidDataException("Modellregeln SHA256");
+                var payload = JObject.Parse(System.Text.Encoding.UTF8.GetString(bytes));
+                foreach (var item in ((JObject)payload["files"]!).Properties())
+                {
+                    string relative = item.Name.Replace('/', Path.DirectorySeparatorChar);
+                    if (NativeVerifiedPronunciation.HashFile(Path.Combine(root, relative)) != RequiredString(item.Value))
+                        throw new InvalidDataException("Zielstand SHA256: " + item.Name);
+                }
+                var groups = new Dictionary<string, NativeVerifiedPronunciation>(StringComparer.Ordinal);
+                foreach (var group in ((JObject)payload["rulesets"]!).Properties())
+                {
+                    var rules = new Dictionary<string, string>(StringComparer.Ordinal);
+                    foreach (var item in ((JObject)group.Value).Properties())
+                        rules.Add(item.Name, RequiredString(item.Value));
+                    groups.Add(group.Name, new NativeVerifiedPronunciation(rules));
+                }
+                var modelRules = new Dictionary<string, NativeVerifiedPronunciation>(StringComparer.Ordinal);
+                foreach (var item in ((JObject)payload["models"]!).Properties())
+                    modelRules.Add(item.Name, groups[RequiredString(item.Value)]);
+                if (modelRules.Count != 14 || groups.Count < 1)
+                    throw new InvalidDataException("Modellregelanzahl");
+                Main.ModEntry?.Logger.Log("[TTS-117] Modellregeln geladen: 14 Modelle / 88889 Zuordnungen");
+                return modelRules;
+            }
+            catch (Exception ex)
+            {
+                Main.ModEntry?.Logger.Log("[TTS-117] Modellregeln deaktiviert: " + ex.Message);
+                return disabled;
+            }
+        }
     }
 }

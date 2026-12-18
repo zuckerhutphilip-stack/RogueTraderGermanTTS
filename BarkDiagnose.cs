@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
@@ -129,15 +129,23 @@ namespace RogueTraderGermanTTS
         }
         bool protectDuration;
         private SpeechCategory playingCategory;
+        private SpeechCategory requestedCategory;
+        internal static bool HasPrioritySpeech { get { foreach(var a in Active.Values) if(!SpeechCategories.IsLowPriority(a.requestedCategory) && TtsSettings.EffectiveVolume(a.requestedCategory)>0f) return true; return false; } }
         readonly CancellationTokenSource cancellation = new CancellationTokenSource();
         object? handle; WaveOutEvent? output; WaveFileReader? reader; MemoryStream? stream;
         public static void Begin(object h,List<Segment> segments)
         {
+            if(segments.Count==0) return;
+            var category=segments[0].Category;
+            if(TtsSettings.EffectiveVolume(category)<=0f) return;
+            if(SpeechCategories.IsLowPriority(category)) { if(HasPrioritySpeech || TtsPlayback.HasPrioritySpeech) return; }
+            else StopLowPriority();
             if(Active.ContainsKey(h)) return;
             if(Active.Count>=3) return;
             var go=new GameObject("GermanTTS-Bark"); DontDestroyOnLoad(go);
-            var a=go.AddComponent<BarkAudio>(); a.handle=h; a.protectDuration=h.GetType().FullName=="Kingmaker.Code.UI.MVVM.VM.Bark.BarkHandle" || h.GetType().FullName=="Kingmaker.Code.UI.MVVM.VM.Bark.SubtitleBarkHandle"; Active.Add(h,a); Main.ModEntry.Logger.Log("[BARK-DIAG-BEGIN] id="+System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(h)+" remaining="+Remaining(h)); a.StartCoroutine(a.Play(segments));
+            var a=go.AddComponent<BarkAudio>(); a.handle=h; a.requestedCategory=category; a.protectDuration=h.GetType().FullName=="Kingmaker.Code.UI.MVVM.VM.Bark.BarkHandle" || h.GetType().FullName=="Kingmaker.Code.UI.MVVM.VM.Bark.SubtitleBarkHandle"; Active.Add(h,a); Main.ModEntry.Logger.Log("[BARK-DIAG-BEGIN] id="+System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(h)+" remaining="+Remaining(h)); a.StartCoroutine(a.Play(segments));
         }
+        internal static void StopLowPriority() { var handles=new List<object>(); foreach(var pair in Active) if(SpeechCategories.IsLowPriority(pair.Value.requestedCategory)) handles.Add(pair.Key); foreach(var h in handles) End(h); }
         public static void End(object h) { if(Active.TryGetValue(h,out var a)) { Active.Remove(h); a.cancellation.Cancel(); a.StopAllCoroutines(); a.Release(); Destroy(a.gameObject); } }
         void Release() { try { output?.Dispose(); } catch {} output=null; try { reader?.Dispose(); stream?.Dispose(); } catch {} reader=null; stream=null; }
         IEnumerator Play(List<Segment> segments)
