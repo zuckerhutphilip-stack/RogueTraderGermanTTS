@@ -1,0 +1,4 @@
+V69.3: Windows x64 cross-build, LLVM-MinGW 20261215, Clang 23.1.8, UCRT, CMake system version. Two upstream string/index arithmetic warnings fixed in fst.cpp print_node using std::to_string. No Windows execution or C# build performed. FullBuild contains unchanged V69.2 delta. Merge lemma.ca SHA256 into existing TTS/119/SHA256.txt, do not overwrite existing manifest. DLL location TTS/Native is proposed; verify loader search path on integration. Experimental switch remains disabled. Source included; not a release package.
+Build: cmake -S Source -B build -DCMAKE_SYSTEM_NAME=Windows -DCMAKE_CXX_COMPILER=<llvm-mingw>/bin/x86_64-w64-mingw32-clang++ -DCMAKE_BUILD_TYPE=Release -DCMAKE_SHARED_LINKER_FLAGS='-static -static-libgcc -static-libstdc++'
+cmake --build build
+Rename libdwds119.dll to dwds119.dll.

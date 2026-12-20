@@ -36,7 +36,7 @@ inline std::string rt_model_normalize(const piper_synthesizer* synth, const std:
     };
     if (supported(U'\u00e7') && (!supported(U'c') || !supported(U'\u0327'))) {
         const std::string decomposed = "c\xCC\xA7";
-        const std::string composed = "\xC3\xA7";
+        const std::string composed = (!synth->rt_ramona && supported(U'c')) ? "c" : "\xC3\xA7";
         size_t pos = 0;
         while ((pos = normalized.find(decomposed, pos)) != std::string::npos) {
             normalized.replace(pos, decomposed.size(), composed);
@@ -88,8 +88,7 @@ inline std::string rt_plain_phones(const piper_synthesizer* synth, const std::st
     for (size_t i = 0; i < phones.size();) {
         if (phones[i] == '(') flag = true;
         if (phones[i] == ')') flag = false;
-        if (!flag && phones.compare(i, 2, "\xC3\xA7") == 0) { out += 'x'; i += 2; }
-        else if (!flag && phones[i] == 'x') { out += "\xC3\xA7"; ++i; }
+        if (!flag && phones.compare(i, 2, "\xC3\xA7") == 0) { out += 'c'; i += 2; }
         else { out += phones[i++]; }
     }
     return out;
@@ -156,6 +155,15 @@ inline std::string rt_marked_phonemes(const piper_synthesizer* synth, const std:
             auto sep = body.find('|', 4);
             original = body.substr(4, sep == std::string::npos ? sep : sep-4);
             if (sep != std::string::npos) phones = body.substr(sep+1);
+            if (synth->rt_ramona && base == "de") {
+                for (const std::string& from : {std::string("\xC3\xA7"), std::string("c\xCC\xA7")}) {
+                    size_t at = 0;
+                    while ((at = phones.find(from, at)) != std::string::npos) {
+                        phones.replace(at, from.size(), "c");
+                        ++at;
+                    }
+                }
+            }
         }
         if (!rt_supported_phones(synth, phones, mls)) {
             phones = rt_span_phonemes(original, base);

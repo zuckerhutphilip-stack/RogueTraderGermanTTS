@@ -15,6 +15,7 @@ namespace RogueTraderGermanTTS
         private readonly int capacity;
         private bool stopped;
         private int pending;
+        internal int Pending { get { lock(gate) return pending; } }
         private Job? active;
 
         private abstract class Job
@@ -46,7 +47,7 @@ namespace RogueTraderGermanTTS
         {
             if (capacity < 1) throw new ArgumentOutOfRangeException(nameof(capacity));
             this.capacity = capacity;
-            worker = new Thread(Loop) { IsBackground = true, Name = "GermanTTS-Synthesis" };
+            worker = new Thread(Loop, 8 * 1024 * 1024) { IsBackground = true, Name = "GermanTTS-Synthesis" };
             worker.Start();
         }
         internal Task<T> Enqueue<T>(Func<T> work, SynthesisPriority priority, CancellationToken token = default)

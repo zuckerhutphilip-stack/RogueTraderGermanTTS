@@ -30,7 +30,8 @@ namespace RogueTraderGermanTTS
                 Service = new NativeTtsService(Path.Combine(modEntry.Path, "TTS"));
                 Application.quitting += Shutdown;
                 new Harmony(modEntry.Info.Id).PatchAll();
-                modEntry.Logger.Log("GermanTTS 0.9.5 geladen!");
+                Service.Configure119(TtsSettings.AnalysisMode);
+                modEntry.Logger.Log("GermanTTS geladen – Punkt 119 Sprachverarbeitung.");
                 return true;
             }
             catch (Exception ex) { Shutdown(); modEntry.Logger.Log(ex.ToString()); return false; }
@@ -60,6 +61,7 @@ namespace RogueTraderGermanTTS
     public sealed class Segment
     {
         public string Speaker = "";
+        internal string DialogueScope = "";
         public string Gender = "unknown";
         public string CharacterId = "";
         public string? ProfileId;
@@ -225,7 +227,7 @@ namespace RogueTraderGermanTTS
         }
         internal static Task<TtsResult> FetchAsync(Segment segment, CancellationToken token)
         {
-            try { return Main.Service.FetchAsync(segment, (float)TtsSettings.SpeedFactor, SpeechCategories.Priority(segment.Category), token); }
+            try { return Main.Service.FetchAsync(segment, TtsSettings.EffectiveSpeed(segment.Category), SpeechCategories.Priority(segment.Category), token); }
             catch (Exception ex) { return Task.FromResult(new TtsResult { Error = ex.ToString() }); }
         }
         private void Update() { if (output != null) output.Volume = TtsSettings.EffectiveVolume(playingCategory); }
@@ -236,6 +238,8 @@ namespace RogueTraderGermanTTS
     [HarmonyPatch(typeof(DialogController), "PlayBasicCue")]
     public static class DialogPatch
     {
+        private static long epoch;
+        internal static void ResetScope() => System.Threading.Interlocked.Increment(ref epoch);
         public static void Postfix(DialogController __instance, BlueprintCue cue)
         {
             try
@@ -266,6 +270,7 @@ namespace RogueTraderGermanTTS
                 foreach (var segment in segments)
                 {
                     segment.Category = category;
+                    segment.DialogueScope = category == SpeechCategory.Dialogue ? "dialog:" + System.Threading.Interlocked.Read(ref epoch) : "";
                     if (segment.Speaker == "Erzaehler") continue;
                     segment.Gender = gender;
                     segment.CharacterId = characterId;
@@ -280,7 +285,7 @@ namespace RogueTraderGermanTTS
     [HarmonyPatch(typeof(DialogController), "StopDialog", new Type[] { typeof(bool) })]
     public static class StopDialogPatch
     {
-        public static void Prefix() { TtsPlayback.Stop(); }
+        public static void Prefix() { DialogPatch.ResetScope(); TtsPlayback.Stop(); }
     }
 
     [HarmonyPatch]

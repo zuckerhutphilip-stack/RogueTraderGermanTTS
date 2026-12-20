@@ -45,6 +45,7 @@ namespace RogueTraderGermanTTS
         internal readonly Dictionary<string, string> Pronunciation;
         private readonly NativeTextPreparation.Prepared preparedPronunciation;
         private readonly Dictionary<string, NativeVerifiedPronunciation> verifiedPronunciation;
+
         internal readonly Dictionary<string, Dictionary<string, string[]>> Replacements = new Dictionary<string, Dictionary<string, string[]>>(StringComparer.Ordinal);
         internal readonly string AssignmentPath;
         private readonly Random random = new Random();
@@ -120,8 +121,9 @@ namespace RogueTraderGermanTTS
             var texts = categories[category];
             lock (gate) return texts[random.Next(texts.Length)];
         }
-        internal string Normalize(string text, string model)
-            => preparedPronunciation.Normalize(text, NativeVerifiedPronunciation.ForModel(verifiedPronunciation, model));
+        internal string Normalize(string text, string model, System.Collections.Generic.IEnumerable<NativeDynamicPronunciation.Candidate>? candidates = null, bool enabled = false, System.Threading.CancellationToken token = default)
+             => preparedPronunciation.NormalizeDynamic(text, model, NativeVerifiedPronunciation.ForModel(verifiedPronunciation, model),
+                candidates ?? Array.Empty<NativeDynamicPronunciation.Candidate>(), enabled, token);
 
         private static Dictionary<string, NativeVerifiedPronunciation> LoadVerifiedPronunciation(string root)
         {
@@ -131,7 +133,7 @@ namespace RogueTraderGermanTTS
             try
             {
                 byte[] bytes = File.ReadAllBytes(path);
-                if (NativeVerifiedPronunciation.HashBytes(bytes) != "c58381c4e70b78cd9a7ae91ef2e298eb0b69cfc9a3593e25681231c339185cd6")
+                if (NativeVerifiedPronunciation.HashBytes(bytes) != "d77777e4c3a196c0577b93deb9fedbebf66319a0e8e8ad33d7c778443124808c")
                     throw new InvalidDataException("Modellregeln SHA256");
                 var payload = JObject.Parse(System.Text.Encoding.UTF8.GetString(bytes));
                 foreach (var item in ((JObject)payload["files"]!).Properties())
@@ -153,7 +155,10 @@ namespace RogueTraderGermanTTS
                     modelRules.Add(item.Name, groups[RequiredString(item.Value)]);
                 if (modelRules.Count != 14 || groups.Count < 1)
                     throw new InvalidDataException("Modellregelanzahl");
-                Main.ModEntry?.Logger.Log("[TTS-117] Modellregeln geladen: 14 Modelle / 88889 Zuordnungen");
+                int assignmentCount = 0;
+                foreach (var item in ((JObject)payload["models"]!).Properties())
+                    assignmentCount += ((JObject)payload["rulesets"]!)[RequiredString(item.Value)]!.Count();
+                Main.ModEntry?.Logger.Log($"[TTS-117] Modellregeln geladen: {modelRules.Count} Modelle / {assignmentCount} Zuordnungen");
                 return modelRules;
             }
             catch (Exception ex)

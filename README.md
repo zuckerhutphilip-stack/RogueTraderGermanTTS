@@ -1,6 +1,6 @@
 # Rogue Trader German TTS
 
-**Version:** 0.9.5 – Public Beta / Öffentliche Beta
+**Version:** 0.9.6 – Public Beta / Öffentliche Beta
 **Author / Autor:** Zuckerhutphilip
 **Game / Spiel:** Warhammer 40,000: Rogue Trader
 
@@ -17,6 +17,12 @@ Rogue Trader German TTS bietet eine KI-generierte deutsche Sprachausgabe in Echt
 - Vertonung von Dialogen, Erzählertexten, Zwischensequenzen, Umgebungsdialogen, Kampf- und Bewegungskommentaren
 - Einstellbare Sprechgeschwindigkeit und separate Lautstärkeregler
 - Lokale Verarbeitung ohne Cloud-Dienste, API-Schlüssel, Abonnements oder Internetverbindung während des Spiels
+
+### Neuerungen in Version 0.9.6
+
+- Die lokale Sprachanalyse berücksichtigt Satzbau und Kontext bei der Aussprache und setzt Sprechpausen gezielter ein.
+- Das optionale technische Sprachprotokoll erfasst Analyse- und Synthesezeiten ohne Dialogtext.
+- Die Mod liest Sprachdaten direkt aus JSONL-Dateien. Das frühere Python-Quellpaket entfällt.
 
 ### Neuerungen in Version 0.9.5
 
@@ -90,7 +96,7 @@ Ausgabe: `bin\Release\netstandard2.1\RogueTraderGermanTTS.dll`.
 
 Der C#-Build war erfolgreich mit zwei bekannten Assembly-Versionskonfliktwarnungen (System.Net.Http und System.IO.Compression). Eine binäridentische Reproduktion wurde nicht überprüft.
 
-Die native Laufzeit verwendet Piper 1.8.0, ONNX Runtime 1.22.0, eSpeak NG und Microsoft Visual C++-Laufzeitbibliotheken. Der modifizierte Piper-Quellcode, eSpeak-Quellcode und die zweisprachige Build-Anleitung befinden sich in der Quellcodebeilage des vollständigen Pakets unter `Licenses\Source`. Für die native Kompilierung werden Visual Studio 2022 Build Tools, CMake 3.26 oder neuer, Git und ein Windows SDK benötigt. Ein erneuter Build allein aus dieser Beilage wurde nicht durchgeführt.
+Die native Laufzeit verwendet Piper 1.8.0, ONNX Runtime 1.22.0, eSpeak NG und Microsoft Visual C++-Laufzeitbibliotheken. Die Quellen für Piper, eSpeak NG, DWDS/SFST und UDPipe sowie Build-Anleitungen liegen im GitHub-Repository unter `Licenses\Source`. Für die native Kompilierung werden Visual Studio 2022 Build Tools, CMake 3.26 oder neuer, Git und ein Windows SDK benötigt. Ein erneuter Build allein aus dieser Beilage wurde nicht durchgeführt.
 
 ### Installer erstellen
 
@@ -102,7 +108,7 @@ Die Sprachsynthese erfolgt innerhalb des Spielprozesses. Es wird kein Python-Pro
 
 ### Entwicklungsstand
 
-Version 0.9.5 ist eine öffentliche Beta. Die integrierten Aussprachedaten wurden auf dem Entwicklungsrechner im Spiel getestet. Eine vollständige akustische Prüfung aller Zuordnungen sowie ein erneuter Installationstest des finalen Installers wurden nicht durchgeführt. Aussprachefehler, unpassende Stimmen, überlappende Sprachausgaben und weitere Einschränkungen sind möglich. Eine umfassende Kompatibilitätsprüfung auf anderen Rechnern oder Betriebssystemen wurde nicht durchgeführt. Emotionale Sprecherprofile werden noch nicht automatisch anhand des Dialogkontexts ausgewählt.
+Version 0.9.6 ist eine öffentliche Beta. Die integrierten Aussprachedaten wurden auf dem Entwicklungsrechner im Spiel getestet. Eine vollständige akustische Prüfung aller Zuordnungen sowie ein erneuter Installationstest des finalen Installers wurden nicht durchgeführt. Aussprachefehler, unpassende Stimmen, überlappende Sprachausgaben und weitere Einschränkungen sind möglich. Eine umfassende Kompatibilitätsprüfung auf anderen Rechnern oder Betriebssystemen wurde nicht durchgeführt. Emotionale Sprecherprofile werden noch nicht automatisch anhand des Dialogkontexts ausgewählt.
 
 Die Mod ist kostenlos. Fehlerberichte und konstruktives Feedback sind willkommen.
 
@@ -117,6 +123,12 @@ Rogue Trader German TTS provides real-time AI-generated German voice acting usin
 - Voice acting for dialogue, narration, cutscenes, ambient dialogue, combat and movement comments
 - Adjustable speech speed and separate volume controls
 - No cloud services, API keys, subscriptions or internet connection required during gameplay
+
+### What's new in version 0.9.6
+
+- Local speech analysis uses syntax and context to guide pronunciation and pause placement.
+- Optional diagnostics record analysis and synthesis times without dialogue text.
+- Language data is read directly from JSONL files. The legacy Python source package has been removed.
 
 ### What's new in version 0.9.5
 
@@ -190,7 +202,7 @@ Output: `bin\Release\netstandard2.1\RogueTraderGermanTTS.dll`.
 
 The C# build succeeded with two known assembly version conflict warnings (System.Net.Http and System.IO.Compression). Binary-identical reproduction has not been verified.
 
-The native runtime uses Piper 1.8.0, ONNX Runtime 1.22.0, eSpeak NG and Microsoft Visual C++ runtime libraries. Modified Piper source, eSpeak source and bilingual build instructions are included under `Licenses\Source` in the complete distribution. Native compilation requires Visual Studio 2022 Build Tools, CMake 3.26 or newer, Git and a Windows SDK. A fresh build solely from the included source bundle has not been performed.
+The native runtime uses Piper 1.8.0, ONNX Runtime 1.22.0, eSpeak NG and Microsoft Visual C++ runtime libraries. Sources and build instructions for Piper, eSpeak NG, DWDS/SFST and UDPipe are in the GitHub repository under `Licenses\Source`. Native compilation requires Visual Studio 2022 Build Tools, CMake 3.26 or newer, Git and a Windows SDK. A fresh build solely from the included source bundle has not been performed.
 
 ### Building the installer
 
@@ -202,7 +214,7 @@ Speech synthesis runs inside the game process. No Python process or local HTTP T
 
 ### Development status
 
-Version 0.9.5 is a public beta. The integrated pronunciation data was tested in-game on the development computer. Comprehensive acoustic testing of all mappings and a new installation test of the final installer have not been performed. Pronunciation issues, inappropriate voice assignments, overlapping playback and other limitations may occur. Comprehensive compatibility testing on other computers or operating systems has not been performed. Emotional voice variants are not yet selected automatically based on dialogue context.
+Version 0.9.6 is a public beta. The integrated pronunciation data was tested in-game on the development computer. Comprehensive acoustic testing of all mappings and a new installation test of the final installer have not been performed. Pronunciation issues, inappropriate voice assignments, overlapping playback and other limitations may occur. Comprehensive compatibility testing on other computers or operating systems has not been performed. Emotional voice variants are not yet selected automatically based on dialogue context.
 
 The mod is free of charge. Bug reports and constructive feedback are welcome.
 

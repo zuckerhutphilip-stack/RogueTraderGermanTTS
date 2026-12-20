@@ -30,7 +30,30 @@ namespace RogueTraderGermanTTS
         }
         internal static NativeVerifiedPronunciation? ForModel(IReadOnlyDictionary<string, NativeVerifiedPronunciation> rules, string model)
             => rules.TryGetValue(model, out var selected) ? selected : null;
+        internal bool HasMatch(string text) => matcher.IsMatch(text);
         internal string Apply(string text) => matcher.Replace(text, m => rules[m.Value]);
+        internal IEnumerable<(int Start,int End,string Value)> GapSpans(string text,string left,string right)
+        {
+            foreach (Match m in matcher.Matches(left+text+right))
+                if (m.Index >= left.Length && m.Index+m.Length <= left.Length+text.Length)
+                    yield return (m.Index-left.Length,m.Index-left.Length+m.Length,rules[m.Value]);
+        }
+        internal string ApplyGap(string text, string left, string right)
+        {
+            string context = left + text + right;
+            int start = left.Length, end = start + text.Length;
+            var result = new System.Text.StringBuilder(text.Length);
+            int offset = start;
+            foreach (Match match in matcher.Matches(context))
+            {
+                if (match.Index < start || match.Index + match.Length > end) continue;
+                result.Append(context, offset, match.Index - offset);
+                result.Append(rules[match.Value]);
+                offset = match.Index + match.Length;
+            }
+            result.Append(context, offset, end - offset);
+            return result.ToString();
+        }
         internal static string HashBytes(byte[] bytes)
         {
             using var sha = SHA256.Create();

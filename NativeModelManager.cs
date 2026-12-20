@@ -63,7 +63,7 @@ namespace RogueTraderGermanTTS
                 Remove(victim);
             }
         }
-        internal NativePiper.Audio Synthesize(string model, string text, int speaker, float speed)
+        internal NativePiper.Audio Synthesize(string model, string text, int speaker, float speed, Action? segmentCheck = null)
         {
             if (string.IsNullOrWhiteSpace(model) || Path.GetFileName(model) != model || !model.EndsWith(".onnx", StringComparison.Ordinal) || model.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
                 throw new ArgumentException("Invalid model name", nameof(model));
@@ -89,7 +89,7 @@ namespace RogueTraderGermanTTS
                     catch { loaded.Dispose(); throw; }
                 }
                 entry.Last = ++sequence;
-                try { return entry.Model.Synthesize(text, speaker, speed, model == Mls); }
+                try { return entry.Model.Synthesize(text, speaker, speed, model == Mls, segmentCheck); }
                 catch { Remove(model); throw; }
                 finally
                 {

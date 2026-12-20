@@ -2,7 +2,21 @@
 
 # Deutsche Version
 
-Rogue Trader German TTS 0.9.3
+Native Bibliotheken für Punkt 119
+
+- Piper und eSpeak NG: Die folgende Anleitung beschreibt den Piper-Build.
+  eSpeak NG wird statisch in piper.dll eingebunden. Der zugehörige
+  Quellstand liegt unter eSpeak-NG.
+- DWDS/SFST: Im Ordner DWDS-SFST-Modified die dortige BUILD-INSTRUCTIONS.txt
+  verwenden. Im historischen CMake-Befehl hier `-S Source` durch `-S .`
+  ersetzen, da CMakeLists.txt direkt in diesem Ordner liegt.
+- UDPipe: Im Ordner UDPipe-1.3.1 die dortige BUILD-INSTRUCTIONS.txt verwenden.
+  bridge119.cpp und udpipe.cpp werden gemeinsam kompiliert.
+
+Die drei DLLs piper.dll, dwds119.dll und udpipe119.dll gehören in TTS/Native.
+Die eSpeak-Daten liegen unter TTS/Native/espeak-ng-data.
+
+Rogue Trader German TTS 0.9.6
 Modifiziertes Piper 1.8.0 – Nativer Windows-x64-Build
 
 **Voraussetzungen**
@@ -48,7 +62,21 @@ Weitere Informationen befinden sich in den beigefügten Lizenzdateien.
 ---
 
 # Englische Version
-Rogue Trader German TTS 0.9.3
+
+Native libraries for point 119
+
+- Piper and eSpeak NG: The instructions below cover the Piper build.
+  eSpeak NG is statically linked into piper.dll. Its source is in eSpeak-NG.
+- DWDS/SFST: Follow BUILD-INSTRUCTIONS.txt inside DWDS-SFST-Modified.
+  When working in that directory, replace `-S Source` with `-S .` in the
+  historical CMake command because it contains CMakeLists.txt directly.
+- UDPipe: Follow BUILD-INSTRUCTIONS.txt inside UDPipe-1.3.1.
+  Compile bridge119.cpp and udpipe.cpp together.
+
+Place piper.dll, dwds119.dll and udpipe119.dll in TTS/Native and the
+eSpeak data in TTS/Native/espeak-ng-data.
+
+Rogue Trader German TTS 0.9.6
 Modified Piper 1.8.0 – Native Windows x64 Build
 
 **Dependencies**

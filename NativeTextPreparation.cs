@@ -31,26 +31,83 @@ namespace RogueTraderGermanTTS
                 }
             }
 
+            internal string NormalizeDynamic(string text, string model, NativeVerifiedPronunciation? verified,
+                IEnumerable<NativeDynamicPronunciation.Candidate> candidates, bool enabled = false,
+                System.Threading.CancellationToken token = default)
+                => NormalizeCore(text, verified, model, candidates, enabled, token);
+
             internal string Normalize(string text, NativeVerifiedPronunciation? verified = null)
+                => NormalizeCore(text, verified, "", Array.Empty<NativeDynamicPronunciation.Candidate>(), false, default);
+
+            private string NormalizeCore(string text, NativeVerifiedPronunciation? verified, string model,
+                IEnumerable<NativeDynamicPronunciation.Candidate> candidates, bool enabled,
+                System.Threading.CancellationToken token)
             {
-                // Explicit markers are never subjected to the additional dictionary.
-                if (text.IndexOf("[[", StringComparison.Ordinal) >= 0 || text.IndexOf("]]", StringComparison.Ordinal) >= 0 ||
-                    (verified != null && matcher != null && matcher.IsMatch(text))) verified = null;
-                string Gap(string value)
+                // Protect explicit markers and general replacements, not the entire text.
+                // Malformed marker syntax is passed through unchanged.
+                var protectedSpans = new List<(int Start, int End, string Value)>();
+                int cursor = 0;
+                while (cursor < text.Length)
                 {
-                    string normalized = NormalizeRomans(value);
-                    return verified == null ? normalized : verified.Apply(normalized);
+                    int start = text.IndexOf("[[", cursor, StringComparison.Ordinal);
+                    int stray = text.IndexOf("]]", cursor, StringComparison.Ordinal);
+                    if (stray >= 0 && (start < 0 || stray < start)) return text;
+                    if (start < 0) break;
+                    int end = text.IndexOf("]]", start + 2, StringComparison.Ordinal);
+                    int nested = text.IndexOf("[[", start + 2, StringComparison.Ordinal);
+                    if (end < 0 || (nested >= 0 && nested < end)) return text;
+                    end += 2;
+                    protectedSpans.Add((start, end, text.Substring(start, end - start)));
+                    cursor = end;
                 }
-                var result = new System.Text.StringBuilder(text.Length);
-                int offset = 0;
+                var spans = new List<(int Start, int End, string Value)>(protectedSpans);
                 if (matcher != null)
                     foreach (Match match in matcher.Matches(text))
                     {
-                        result.Append(Gap(text.Substring(offset, match.Index - offset)));
-                        result.Append(rules[match.Value]);
-                        offset = match.Index + match.Length;
+                        int end = match.Index + match.Length;
+                        if (!protectedSpans.Any(p => match.Index < p.End && end > p.Start))
+                            spans.Add((match.Index, end, rules[match.Value]));
                     }
-                result.Append(Gap(text.Substring(offset)));
+                if (enabled)
+                {
+                    var bounded = candidates.Take(2049).ToArray();
+                    if (bounded.Length > 2048) enabled = false;
+                    candidates = bounded.Where(c => c.Start >= 0 && c.Length > 0 && c.Start <= text.Length-c.Length &&
+                        (c.Start == 0 || !NativeDynamicPronunciation.Joined(text[c.Start-1])) &&
+                        (c.Start+c.Length == text.Length || !NativeDynamicPronunciation.Joined(text[c.Start+c.Length]))).ToArray();
+                }
+                var result = new System.Text.StringBuilder(text.Length);
+                int offset = 0;
+                void Gap(int end)
+                {
+                    if (end <= offset) return;
+                    string normalized = NormalizeRomans(text.Substring(offset, end - offset));
+                    // Keep original adjacent characters for the model's token-boundary checks.
+                    string left = offset == 0 ? "" : text.Substring(offset - 1, 1);
+                    string right = end == text.Length ? "" : text.Substring(end, 1);
+                    string baseline = verified == null ? normalized : verified.ApplyGap(normalized, left, right);
+                    if (!enabled || normalized != text.Substring(offset, end - offset)) { result.Append(baseline); return; }
+                    // Split model matches into protected spans; never re-run static rules on inserted IPA.
+                    int local = offset;
+                    var matches = verified == null ? Array.Empty<(int Start,int End,string Value)>() : verified.GapSpans(normalized, left, right).ToArray();
+                    void DynamicGap(int stop)
+                    {
+                        if (stop <= local) return;
+                        int from = local;
+                        var shifted = candidates.Where(c => c.Start >= from && c.Length > 0 && c.Start <= stop - c.Length)
+                            .Select(c => new NativeDynamicPronunciation.Candidate(c.Start-from,c.Length,c.Word,c.Ipa,c.RuleId,c.EvidenceId,c.Model,c.Priority,c.Approved));
+                        result.Append(NativeDynamicPronunciation.Apply(text.Substring(from,stop-from),model,shifted,Array.Empty<(int,int)>(),true,token));
+                    }
+                    foreach (var m in matches) { DynamicGap(offset+m.Start); result.Append(m.Value); local=offset+m.End; }
+                    DynamicGap(end);
+                }
+                foreach (var span in spans.OrderBy(p => p.Start))
+                {
+                    Gap(span.Start);
+                    result.Append(span.Value);
+                    offset = span.End;
+                }
+                Gap(text.Length);
                 return result.ToString();
             }
         }

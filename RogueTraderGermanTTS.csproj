@@ -6,9 +6,9 @@
         <TargetFramework>netstandard2.1</TargetFramework>
         <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
         <LangVersion>9.0</LangVersion>
-        <Version>0.9.5</Version>
-        <AssemblyVersion>0.9.5.0</AssemblyVersion>
-        <FileVersion>0.9.5.0</FileVersion>
+        <Version>0.9.6</Version>
+        <AssemblyVersion>0.9.6.0</AssemblyVersion>
+        <FileVersion>0.9.6.0</FileVersion>
         <Nullable>enable</Nullable>
         <PlatformTarget>AnyCPU</PlatformTarget>
 
@@ -32,48 +32,51 @@
 
     <ItemGroup>
         <Reference Include="0Harmony">
-            <HintPath>$(GamePath)\0Harmony.dll</HintPath>
-            <Private>False</Private>
+      <HintPath>$(GamePath)\0Harmony.dll</HintPath>
+      <Private>False</Private>
         </Reference>
 
         <Reference Include="Code">
-            <HintPath>$(GamePath)\Code.dll</HintPath>
-            <Private>False</Private>
+      <HintPath>$(GamePath)\Code.dll</HintPath>
+      <Private>False</Private>
         </Reference>
 
         <Reference Include="Code.DialogueSystem.Interfaces">
-            <HintPath>$(GamePath)\Code.DialogueSystem.Interfaces.dll</HintPath>
-            <Private>False</Private>
+      <HintPath>$(GamePath)\Code.DialogueSystem.Interfaces.dll</HintPath>
+      <Private>False</Private>
         </Reference>
 
         <Reference Include="RogueTrader.GameCore">
-            <HintPath>$(GamePath)\RogueTrader.GameCore.dll</HintPath>
-            <Private>False</Private>
+      <HintPath>$(GamePath)\RogueTrader.GameCore.dll</HintPath>
+      <Private>False</Private>
         </Reference>
 
         <Reference Include="Kingmaker.Blueprints.Base">
-            <HintPath>$(GamePath)\Kingmaker.Blueprints.Base.dll</HintPath>
-            <Private>False</Private>
+      <HintPath>$(GamePath)\Kingmaker.Blueprints.Base.dll</HintPath>
+      <Private>False</Private>
         </Reference>
 
         <Reference Include="UnityEngine.CoreModule">
-            <HintPath>$(GamePath)\UnityEngine.CoreModule.dll</HintPath>
-            <Private>False</Private>
+      <HintPath>$(GamePath)\UnityEngine.CoreModule.dll</HintPath>
+      <Private>False</Private>
         </Reference>
-
+	<Reference Include="UnityEngine.TextRenderingModule">
+      <HintPath>$(GamePath)\UnityEngine.TextRenderingModule.dll</HintPath>
+      <Private>False</Private>
+	</Reference>
         <Reference Include="UnityEngine.IMGUIModule">
-            <HintPath>$(GamePath)\UnityEngine.IMGUIModule.dll</HintPath>
-            <Private>False</Private>
+      <HintPath>$(GamePath)\UnityEngine.IMGUIModule.dll</HintPath>
+      <Private>False</Private>
         </Reference>
 
         <Reference Include="UnityModManager">
-            <HintPath>UnityModManager\UnityModManager.dll</HintPath>
-            <Private>False</Private>
+      <HintPath>UnityModManager\UnityModManager.dll</HintPath>
+      <Private>False</Private>
         </Reference>
 
         <Reference Include="Newtonsoft.Json">
-            <HintPath>$(GamePath)\Newtonsoft.Json.dll</HintPath>
-            <Private>False</Private>
+      <HintPath>$(GamePath)\Newtonsoft.Json.dll</HintPath>
+      <Private>False</Private>
         </Reference>
     </ItemGroup>
 

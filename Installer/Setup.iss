@@ -1,13 +1,14 @@
 ﻿
 #define MyAppName "Rogue Trader German TTS"
-#define MyAppVersion "0.9.5"
+#define MyAppVersion "0.9.6"
 #define MyAppPublisher "Zuckerhutphilip"
-#define SourceFolder "..\RogueTraderGermanTTS_Release\RogueTraderGermanTTS"
+#define SourceFolder "RogueTraderGermanTTS"
 
 [Setup]
 AppId=RogueTraderGermanTTS
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
+VersionInfoVersion={#MyAppVersion}.0
 AppPublisher={#MyAppPublisher}
 AppVerName={#MyAppName} {#MyAppVersion}
 
@@ -22,7 +23,7 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 
 OutputDir=Output
-OutputBaseFilename=RogueTraderGermanTTS_0.9.5_Setup
+OutputBaseFilename=RogueTraderGermanTTS_{#MyAppVersion}_Setup
 
 Compression=lzma2/max
 SolidCompression=yes

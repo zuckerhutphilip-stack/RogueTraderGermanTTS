@@ -1,0 +1,6 @@
+cmake_minimum_required(VERSION 3.15)
+project(dwds119 LANGUAGES CXX)
+set(CMAKE_CXX_STANDARD 11)
+set(S sfst-transduce/src)
+add_library(dwds119 SHARED dwds119.cpp ${S}/basic.cpp ${S}/compact.cpp ${S}/utf8.cpp ${S}/alphabet.cpp ${S}/fst.cpp ${S}/operators.cpp ${S}/determinise.cpp ${S}/hopcroft.cpp)
+target_include_directories(dwds119 PRIVATE ${S})

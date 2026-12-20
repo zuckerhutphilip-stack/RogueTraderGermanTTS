@@ -119,7 +119,7 @@ namespace RogueTraderGermanTTS
             private readonly NativePiper api;
             private IntPtr handle;
             internal Model(NativePiper api, IntPtr handle) { this.api = api; this.handle = handle; }
-            internal Audio Synthesize(string text, int speaker, float speed, bool useMls)
+            internal Audio Synthesize(string text, int speaker, float speed, bool useMls, Action? segmentCheck = null)
             {
                 if (string.IsNullOrWhiteSpace(text) || text.IndexOf('\0') >= 0) throw new ArgumentException("Invalid text", nameof(text));
                 if (float.IsNaN(speed) || float.IsInfinity(speed) || speed < 0.6f || speed > 1.5f) throw new ArgumentOutOfRangeException(nameof(speed));
@@ -129,6 +129,7 @@ namespace RogueTraderGermanTTS
                     IntPtr utf8 = Marshal.StringToCoTaskMemUTF8(text);
                     try
                     {
+                        segmentCheck?.Invoke();
                         if (useMls)
                         {
                             int result = api.mls(handle, utf8, speaker, speed, out IntPtr ptr, out UIntPtr count, out int rate);
@@ -142,6 +143,7 @@ namespace RogueTraderGermanTTS
                         var samples = new List<float>(); int sampleRate = 0;
                         while (true)
                         {
+                            segmentCheck?.Invoke();
                             status = api.next(handle, out Chunk chunk);
                             if (status != 0 && status != 1) throw api.Failure("piper_synthesize_next", status);
                             if (chunk.Count.ToUInt64() != 0)

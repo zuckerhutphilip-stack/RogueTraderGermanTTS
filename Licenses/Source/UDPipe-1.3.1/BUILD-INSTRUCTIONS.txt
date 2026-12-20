@@ -1,0 +1,20 @@
+UDPipe 1.3.1 - Windows x64 (udpipe119.dll)
+
+Quelle laut Entwicklungsnachweis ABSCHLUSS_BLOCK3_BLOCK4.txt, Zeilen 71-78
+UDPipe_1.3.1.zip (SHA-256)
+2e1a288a2698bcc9c776ff7732d647ca6f89ab90a73eabee051cc92d6c2dae4e
+
+udpipe.cpp und udpipe.h enthalten die zusammengefassten UDPipe-Quellen.
+Lizenz und Autoren siehe LICENSE und AUTHORS. bridge119.cpp stellt die
+C-Schnittstelle fuer NativeUDPipe119.cs bereit.
+
+Historischer Build mit LLVM-MinGW 20261215 (UCRT, Clang 23.1.8)
+Das bin-Verzeichnis der Toolchain in PATH aufnehmen und im Verzeichnis
+dieser Anleitung folgenden Befehl ausfuehren:
+
+x86_64-w64-mingw32-clang++ -std=c++17 -O2 -DNDEBUG -shared -static -static-libgcc -static-libstdc++ udpipe.cpp bridge119.cpp -o udpipe119.dll
+
+Zielpfad in der Mod: TTS/Native/udpipe119.dll
+Erwartete Exporte: rt119_load, rt119_process, rt119_delete, rt119_free
+SHA-256 der historischen DLL aus dem Block-4-Testpaket:
+ddbd44ca231e4175e36755197f3088302bc8c288c8badd0dd09c5cd5cb7ee669
