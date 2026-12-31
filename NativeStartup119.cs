@@ -7,7 +7,7 @@ namespace RogueTraderGermanTTS {
  internal sealed class NativePreparationDeferred119 : Exception { }
  // One owner per service, no UI-dependent completion, no second synthesis worker.
  internal sealed class NativeStartup119 : IDisposable {
-  internal const string NarratorModel="de_DE-thorsten-high.onnx";
+  internal const string NarratorModel="reverb.engine";
   internal sealed class Snapshot {
    internal readonly int Mode,Generation;
    internal Snapshot(int mode,int generation){Mode=mode;Generation=generation;}
@@ -30,7 +30,7 @@ namespace RogueTraderGermanTTS {
   internal Snapshot Capture(){lock(gate)return new Snapshot(mode,generation);}
   internal bool MayUse(Snapshot s){lock(gate)return !stopped&&ready&&mode!=4&&s.Mode==mode&&s.Generation==generation;}
   internal bool MayProsody(Snapshot s,string model)=>MayUse(s)&&ApprovedProsodyModel(model);
-  internal static bool ApprovedProsodyModel(string model)=>model==NarratorModel||model=="de_DE-mls-medium.onnx"||model=="de_DE-karlsson-low.onnx"||model=="de_DE-ramona-low.onnx"||model=="de_DE-eva_k-x_low.onnx";
+  internal static bool ApprovedProsodyModel(string model)=>model==NarratorModel||model=="pocketkokoro.engine";
   internal void Configure(int requested){
    lock(gate){
     if(stopped)return;

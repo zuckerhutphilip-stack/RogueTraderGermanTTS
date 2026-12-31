@@ -1,0 +1,27 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Reflection;
+using System.Runtime.Loader;
+var flags=BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.Public;
+var t=args[0];
+AssemblyLoadContext.Default.Resolving+=(ctx,name)=>{
+ foreach(var folder in args){
+ var p=Path.Combine(folder,name.Name+".dll");
+ if(File.Exists(p))return ctx.LoadFromAssemblyPath(p);}
+ return null;};
+var mod=AssemblyLoadContext.Default.LoadFromAssemblyPath(Path.Combine(t,"RogueTraderGermanTTS.dll"));
+foreach(var key in new[]{"anna","tinytts","scyllasband","reverb"}){
+ var sc=key=="scyllasband";
+ var ty=mod.GetType("RogueTraderGermanTTS."+(sc?"NativeSubtitldWorker":"NativeVoiceWorker"))!;
+ var root=Path.Combine(t,"TTS");
+ using var w=(IDisposable)Activator.CreateInstance(ty,flags,null,sc?new object[]{root,key+".engine"}:new object[]{root,key+".engine",false},null)!;
+ var method=ty.GetMethod("Synthesize",flags)!;
+ for(int i=0;i<(sc?14:key=="tinytts"?21:key=="anna"?1:2);i++){
+ var result=method.Invoke(w,new object?[]{"Der Freihändler betritt die Brücke.",i,0,1f,null,CancellationToken.None,null})!;
+ var x=(float[])result.GetType().GetField("Samples",flags)!.GetValue(result)!;
+ if(!x.Any(f=>f!=0)||x.Any(f=>!float.IsFinite(f)))throw new Exception();
+ Console.WriteLine(key+" "+i+" "+x.Length);
+ }}
+

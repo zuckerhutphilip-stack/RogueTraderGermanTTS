@@ -1,0 +1,254 @@
+{
+  "bluetts": {
+    "model": "bluetts.engine",
+    "voices": [
+      {
+        "id": "bluetts_noa",
+        "voice": "bluetts-noa",
+        "gender": "female",
+        "label": "Noa (woman)"
+      },
+      {
+        "id": "bluetts_maya",
+        "voice": "bluetts-maya",
+        "gender": "female",
+        "label": "Maya (woman)"
+      },
+      {
+        "id": "bluetts_lily",
+        "voice": "bluetts-lily",
+        "gender": "female",
+        "label": "Lily (woman)"
+      },
+      {
+        "id": "bluetts_tamar",
+        "voice": "bluetts-tamar",
+        "gender": "female",
+        "label": "Tamar (woman)"
+      },
+      {
+        "id": "bluetts_shira",
+        "voice": "bluetts-shira",
+        "gender": "female",
+        "label": "Shira (woman)"
+      },
+      {
+        "id": "bluetts_yael",
+        "voice": "bluetts-yael",
+        "gender": "female",
+        "label": "Yael (woman)"
+      },
+      {
+        "id": "bluetts_emma",
+        "voice": "bluetts-emma",
+        "gender": "female",
+        "label": "Emma (woman)"
+      },
+      {
+        "id": "bluetts_sara",
+        "voice": "bluetts-sara",
+        "gender": "female",
+        "label": "Sara (woman)"
+      },
+      {
+        "id": "bluetts_adam",
+        "voice": "bluetts-adam",
+        "gender": "male",
+        "label": "Adam (man)"
+      },
+      {
+        "id": "bluetts_daniel",
+        "voice": "bluetts-daniel",
+        "gender": "male",
+        "label": "Daniel (man)"
+      },
+      {
+        "id": "bluetts_david",
+        "voice": "bluetts-david",
+        "gender": "male",
+        "label": "David (man)"
+      },
+      {
+        "id": "bluetts_jonathan",
+        "voice": "bluetts-jonathan",
+        "gender": "male",
+        "label": "Jonathan (man)"
+      },
+      {
+        "id": "bluetts_ethan",
+        "voice": "bluetts-ethan",
+        "gender": "male",
+        "label": "Ethan (man)"
+      },
+      {
+        "id": "bluetts_michael",
+        "voice": "bluetts-michael",
+        "gender": "male",
+        "label": "Michael (man)"
+      },
+      {
+        "id": "bluetts_ariel",
+        "voice": "bluetts-ariel",
+        "gender": "male",
+        "label": "Ariel (man)"
+      }
+    ],
+    "source": "https://github.com/Subtitld/addon-bluetts",
+    "license": "Apache-2.0 (add-on); MIT (BlueTTS code and graphs); BigScience OpenRAIL-M (vocoder weights, use restrictions apply); CC-BY-4.0 (stock voices, LibriTTS-R); Apache-2.0 (RenikudPlus, polyg2p); CC BY-SA (German, Italian and some Yiddish G2P lexicons)",
+    "models": [
+      {
+        "id": "bluev3",
+        "display_name": "BlueV3 v3.0.1 (ONNX) with the G2P data of en/de/es/it/ru",
+        "repo": "notmax123/BlueV3-onnx",
+        "revision": "39c4843019442bbf67e3980242549504b8583f2c",
+        "size_mb": 428,
+        "license": "MIT; vocoder BigScience OpenRAIL-M",
+        "bundled": false,
+        "default": true
+      },
+      {
+        "id": "bluev3-reference-encoder",
+        "display_name": "BlueV3 reference encoder (voice cloning)",
+        "repo": "notmax123/BlueV3-onnx",
+        "revision": "39c4843019442bbf67e3980242549504b8583f2c",
+        "size_mb": 136,
+        "license": "MIT",
+        "bundled": false,
+        "default": false
+      },
+      {
+        "id": "renikudplus",
+        "display_name": "RenikudPlus Hebrew G2P",
+        "repo": "notmax123/BlueV3-onnx",
+        "revision": "39c4843019442bbf67e3980242549504b8583f2c",
+        "size_mb": 1231,
+        "license": "Apache-2.0",
+        "bundled": false,
+        "default": false
+      },
+      {
+        "id": "renikudplus-int8",
+        "display_name": "RenikudPlus Hebrew G2P, compact (int8)",
+        "repo": "notmax123/RenikudPlus",
+        "revision": "679c56ca449d41873fb8ff7711ddf7563d28198f",
+        "size_mb": 312,
+        "license": "Apache-2.0",
+        "bundled": false,
+        "default": false
+      },
+      {
+        "id": "renikud-yi",
+        "display_name": "ReNikud-yi Yiddish context model",
+        "repo": "notmax123/BlueV3-onnx",
+        "revision": "39c4843019442bbf67e3980242549504b8583f2c",
+        "size_mb": 307,
+        "license": "MIT",
+        "bundled": false,
+        "default": false
+      }
+    ]
+  },
+  "scyllasband": {
+    "model": "scyllasband.engine",
+    "voices": [
+      {
+        "id": "scyllasband_scylla",
+        "voice": "scylla",
+        "gender": "unknown",
+        "label": "Scylla (American English)"
+      },
+      {
+        "id": "scyllasband_ariadne",
+        "voice": "ariadne",
+        "gender": "unknown",
+        "label": "Ariadne (American English)"
+      },
+      {
+        "id": "scyllasband_felix",
+        "voice": "felix",
+        "gender": "unknown",
+        "label": "Felix (American English)"
+      },
+      {
+        "id": "scyllasband_gwen",
+        "voice": "gwen",
+        "gender": "unknown",
+        "label": "Gwen (American English)"
+      },
+      {
+        "id": "scyllasband_ink",
+        "voice": "ink",
+        "gender": "unknown",
+        "label": "Ink (British English)"
+      },
+      {
+        "id": "scyllasband_kincade",
+        "voice": "kincade",
+        "gender": "unknown",
+        "label": "Kincade (American English)"
+      },
+      {
+        "id": "scyllasband_max",
+        "voice": "max",
+        "gender": "unknown",
+        "label": "Max (American English)"
+      },
+      {
+        "id": "scyllasband_orpheus",
+        "voice": "orpheus",
+        "gender": "unknown",
+        "label": "Orpheus (British English)"
+      },
+      {
+        "id": "scyllasband_poppy",
+        "voice": "poppy",
+        "gender": "unknown",
+        "label": "Poppy (American English)"
+      },
+      {
+        "id": "scyllasband_priya",
+        "voice": "priya",
+        "gender": "unknown",
+        "label": "Priya (American English)"
+      },
+      {
+        "id": "scyllasband_rex",
+        "voice": "rex",
+        "gender": "unknown",
+        "label": "Rex (American English)"
+      },
+      {
+        "id": "scyllasband_stone",
+        "voice": "stone",
+        "gender": "unknown",
+        "label": "Stone (American English)"
+      },
+      {
+        "id": "scyllasband_thistle",
+        "voice": "thistle",
+        "gender": "unknown",
+        "label": "Thistle (American English)"
+      },
+      {
+        "id": "scyllasband_tuesday",
+        "voice": "tuesday",
+        "gender": "unknown",
+        "label": "Tuesday (British English)"
+      }
+    ],
+    "source": "https://github.com/Subtitld/addon-scyllasband",
+    "license": "Apache-2.0 (add-on, Scylla's Band runtime, LiteRT and the Scylla's Band weights, downloaded on first use)",
+    "models": [
+      {
+        "id": "scyllasband-litert",
+        "display_name": "Scylla's Band v3-20261104 (LiteRT bundle)",
+        "repo": "spybyscript/scyllasband",
+        "revision": "c343e019402fd3aa3f6976e3ae016414c524c2d0",
+        "size_mb": 240,
+        "license": "Apache-2.0",
+        "bundled": false,
+        "default": true
+      }
+    ]
+  }
+}

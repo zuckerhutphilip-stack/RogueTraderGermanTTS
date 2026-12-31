@@ -12,15 +12,18 @@ namespace RogueTraderGermanTTS
         {
             internal readonly string Model;
             internal readonly int SpeakerId;
+            internal readonly int EmotionId;
             internal Voice(JObject data)
             {
                 Model = RequiredString(data["model"]);
-                if (Path.GetFileName(Model) != Model || !Model.EndsWith(".onnx", StringComparison.Ordinal))
+                if (Path.GetFileName(Model) != Model || !NativeVoiceWorker.Programs.ContainsKey(Model))
                     throw new InvalidDataException("Invalid model name: " + Model);
                 if (data["speaker_id"]?.Type != JTokenType.Integer)
                     throw new InvalidDataException("Invalid speaker_id");
                 SpeakerId = data["speaker_id"]!.Value<int>();
                 if (SpeakerId < 0) throw new InvalidDataException("Negative speaker_id");
+                EmotionId = data["emotion_id"]?.Value<int>() ?? 0;
+                if (EmotionId < 0 || EmotionId > (Model=="tinytts.engine" ? 256 : 7)) throw new InvalidDataException("Invalid emotion_id");
             }
         }
         internal sealed class Profile
@@ -41,6 +44,49 @@ namespace RogueTraderGermanTTS
             }
         }
         internal readonly Dictionary<string, Profile> Profiles = new Dictionary<string, Profile>(StringComparer.Ordinal);
+        internal readonly HashSet<string> Optional = new HashSet<string>(StringComparer.Ordinal);
+        private void LoadOptional(string root)
+        {
+            foreach (var name in NativeVoiceWorker.Programs.Keys)
+            {
+                if (NativeSpeechBudget119.IsExcluded(name)) continue;
+                string key = Path.GetFileNameWithoutExtension(name);
+                string dir = Path.Combine(root, "Engines", key);
+                string path = Path.Combine(dir, "profiles.json");
+                if (!File.Exists(path)) continue;
+                try
+                {
+                    string program=Path.Combine(dir,NativeVoiceWorker.Programs[name]);
+                    if(key=="tinytts")
+                        program=File.Exists(Path.Combine(dir,"RTTinyTTS.dll")) ? Path.Combine(dir,"RTTinyTTS.dll") :
+                            Path.Combine(root,"Engines","IpaRuntime","TinyTTSIpa.exe");
+                    if(key=="kale" && File.Exists(Path.Combine(dir,"RTKale.dll")))
+                        program=Path.Combine(dir,"RTKale.dll");
+                    if((key=="pocket" || key=="pocketkokoro") && File.Exists(Path.Combine(dir,"RTPocket.dll")))
+                        program=Path.Combine(dir,"RTPocket.dll");
+                    if(key=="tinyvoca" && File.Exists(Path.Combine(dir,"RTTinyVoca.dll")))
+                        program=Path.Combine(dir,"RTTinyVoca.dll");
+                    if(key=="bluetts" && BlueLibrary119.Available(dir))
+                        program=Path.Combine(dir,"RTBlue.dll");
+                    if(key=="scyllasband" && ScyllaLibrary119.Available(dir))
+                        program=Path.Combine(dir,"_internal","assets","scyllasband_native.dll");
+                    if(key=="reverb" && File.Exists(Path.Combine(dir,"RTReverb.dll")))
+                        program=Path.Combine(dir,"RTReverb.dll");
+                    if (!File.Exists(program)) throw new FileNotFoundException(name);
+                    var entries = ((JArray)ReadObject(path)["profiles"]!).Cast<JObject>()
+                        .Where(p=>!NativeVoiceQuality119.IsRejectedProfile(RequiredString(p["id"])))
+                        .Select(p=>new Profile(p)).ToDictionary(p=>p.Id);
+                    foreach (var p in entries.Values)
+                    {
+                        if (!p.Id.StartsWith(key+"_",StringComparison.Ordinal) || Profiles.ContainsKey(p.Id) ||
+                            p.DefaultVoice.Model != name || p.Emotions.Values.Any(v=>v.Model!=name || v.SpeakerId!=p.DefaultVoice.SpeakerId))
+                            throw new InvalidDataException("Invalid optional profile");
+                    }
+                    foreach (var p in entries.Values) { Profiles.Add(p.Id,p); Optional.Add(p.Id); }
+                }
+                catch (Exception ex) { Main.ModEntry?.Logger.Log("[TTS] "+key+" deaktiviert: "+ex.Message); }
+            }
+        }
         internal readonly Dictionary<string, string> Assignments;
         internal readonly Dictionary<string, string> Pronunciation;
         private readonly NativeTextPreparation.Prepared preparedPronunciation;
@@ -75,7 +121,10 @@ namespace RogueTraderGermanTTS
             var data = ReadObject(Path.Combine(root, "Sprecherprofile.json"));
             foreach (var entry in (JArray)data["profiles"]!)
             {
+                if (NativeVoiceQuality119.IsRejectedProfile(RequiredString(((JObject)entry)["id"]))) continue;
                 var profile = new Profile((JObject)entry);
+                if (NativeSpeechBudget119.IsExcluded(profile.DefaultVoice.Model) ||
+                    profile.Emotions.Values.Any(v=>NativeSpeechBudget119.IsExcluded(v.Model))) continue;
                 Profiles.Add(profile.Id, profile);
                 foreach (var voice in new[] { profile.DefaultVoice }.Concat(profile.Emotions.Values))
                 {
@@ -84,8 +133,7 @@ namespace RogueTraderGermanTTS
                         throw new FileNotFoundException("Missing model or config: " + model);
                 }
             }
-            if (!File.Exists(Path.Combine(root, "voices", "de_DE-mls-medium_duration.onnx")))
-                throw new FileNotFoundException("Missing MLS duration model");
+            LoadOptional(root);
             AssignmentPath = Path.Combine(root, "Charakterstimmen.json");
             Assignments = File.Exists(AssignmentPath) ? ReadMap(AssignmentPath) : new Dictionary<string, string>(StringComparer.Ordinal);
             Pronunciation = ReadMap(Path.Combine(root, "Aussprache.json"));
@@ -122,8 +170,9 @@ namespace RogueTraderGermanTTS
             lock (gate) return texts[random.Next(texts.Length)];
         }
         internal string Normalize(string text, string model, System.Collections.Generic.IEnumerable<NativeDynamicPronunciation.Candidate>? candidates = null, bool enabled = false, System.Threading.CancellationToken token = default)
-             => preparedPronunciation.NormalizeDynamic(text, model, NativeVerifiedPronunciation.ForModel(verifiedPronunciation, model),
-                candidates ?? Array.Empty<NativeDynamicPronunciation.Candidate>(), enabled, token);
+             => GermanSpeechSurface119.Prepare(preparedPronunciation.NormalizeDynamic(text, model, NativeVerifiedPronunciation.ForModel(verifiedPronunciation, model),
+                  candidates ?? Array.Empty<NativeDynamicPronunciation.Candidate>(), enabled, token),
+                  model == "tinytts.engine");
 
         private static Dictionary<string, NativeVerifiedPronunciation> LoadVerifiedPronunciation(string root)
         {

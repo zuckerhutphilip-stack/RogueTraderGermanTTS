@@ -1,0 +1,9 @@
+[package]
+name = "blue_german"
+version = "1.0.0"
+edition = "2021"
+[lib]
+crate-type = ["cdylib"]
+path = "bridge.rs"
+[dependencies]
+polyg2p = { git = "https://github.com/maxmelichov/polyg2p", rev = "cbb613499adcda2d3039861c7d347c902e60fbd0" }

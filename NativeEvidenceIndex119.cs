@@ -18,11 +18,11 @@ namespace RogueTraderGermanTTS {
    internal bool Approved=>false;
    internal Match(int start,int length,string key,int total,int[] ids){Start=start;Length=length;Key=key;Total=total;RecordIds=Array.AsReadOnly(ids);}
   }
-  readonly BinaryReader rows,ridx,keys,refs;
+  readonly string rowsPath; readonly BinaryReader rows,ridx,keys,refs;
   readonly int recordCount,keyCount;
   static readonly UTF8Encoding Utf8=new UTF8Encoding(false,true);
   bool disposed;
-  static BinaryReader Open(string path)=>new BinaryReader(new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.Read),Utf8);
+  static BinaryReader Open(string path)=>new BinaryReader(NativePacked119.Open(path),Utf8);
   static int Header(BinaryReader r,string magic,int max,int width){
    if(Encoding.ASCII.GetString(r.ReadBytes(8))!=magic)throw new InvalidDataException("Evidence version");
    int count=r.ReadInt32();
@@ -31,7 +31,7 @@ namespace RogueTraderGermanTTS {
   }
   internal NativeEvidenceIndex119(string root,IReadOnlyDictionary<string,string> hashes){
    if(!NativeSafety119.VerifyRequired(root,hashes,Files))throw new InvalidDataException("Evidence integrity");
-   var opened=new List<BinaryReader>();
+   rowsPath=Path.Combine(root,Files[0]); var opened=new List<BinaryReader>();
    try{
     BinaryReader Get(string name){var b=Open(Path.Combine(root,name));opened.Add(b);return b;}
     rows=Get(Files[0]);ridx=Get(Files[1]);keys=Get(Files[2]);refs=Get(Files[3]);
@@ -66,7 +66,7 @@ namespace RogueTraderGermanTTS {
    ridx.BaseStream.Position=12L+id*16L;long offset=ridx.ReadInt64();int packed=ridx.ReadInt32(),raw=ridx.ReadInt32();
    if(offset<0||packed<=0||raw<=0||packed>2_100_000||raw>2_000_000||offset>rows.BaseStream.Length-packed)throw new InvalidDataException("Evidence row bounds");
    rows.BaseStream.Position=offset;byte[] compressed=rows.ReadBytes(packed);if(compressed.Length!=packed)throw new EndOfStreamException();
-   using var z=new DeflateStream(new MemoryStream(compressed),CompressionMode.Decompress);
+   using var z=NativePacked119.DecodeRecord(rowsPath,compressed);
    byte[] output=new byte[raw];int p=0;while(p<raw){token.ThrowIfCancellationRequested();int n=z.Read(output,p,raw-p);if(n==0)throw new EndOfStreamException();p+=n;}
    if(z.ReadByte()!=-1)throw new InvalidDataException("Evidence row overflow");
    return Utf8.GetString(output);

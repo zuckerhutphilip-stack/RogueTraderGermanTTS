@@ -14,7 +14,7 @@ namespace RogueTraderGermanTTS {
  static HashSet<string> Terms(string text)=>new HashSet<string>(Words.Matches(text).Cast<Match>().Select(m=>m.Value.Normalize()).Where(w=>w.Length>=4),StringComparer.OrdinalIgnoreCase);
  internal NativeSemantic119(string path,string relationsPath,NativeFormIndex119 forms,CancellationToken token){
  this.forms=forms;
- using var f=File.OpenRead(path);using var r=new StreamReader(f);string? line;int count=0;long chars=0;
+ using var f=NativePacked119.Open(path);using var r=new StreamReader(f);string? line;int count=0;long chars=0;
  while((line=r.ReadLine())!=null){token.ThrowIfCancellationRequested();chars+=line.Length;if(++count>100000||chars>16000000)throw new InvalidDataException("Context size");var row=JArray.Parse(line);var word=(string)row[0]!;var obj=JObject.Parse((string)row[1]!);if((string?)obj["status"]!="disjoint_ipa_contrast")continue;
  var profiles=new List<Profile>();foreach(var p in (JArray)obj["profiles"]!){var item=new Profile{Id=(long)p["id"]!,Pos=(string)p["pos"]!,Ipa=(string?)p["singleton_ipa"]??""};foreach(var sense in (JArray)p["senses"]!)foreach(var gloss in (JArray)sense["glosses"]!)item.Terms.UnionWith(Expand((string)gloss!,token));item.Terms.Remove(word);profiles.Add(item);}
  if(profiles.Count>1)entries.Add(word,profiles.ToArray());
@@ -22,7 +22,7 @@ namespace RogueTraderGermanTTS {
  // Retain only relations belonging to the exact dictionary entry. Relations
  // without verified sense alignment are supporting evidence, never primary evidence.
  var byId=entries.Values.SelectMany(x=>x).ToLookup(x=>x.Id);
- using var rf=File.OpenRead(relationsPath);using var rr=new StreamReader(rf);
+ using var rf=NativePacked119.Open(relationsPath);using var rr=new StreamReader(rf);
  while((line=rr.ReadLine())!=null){token.ThrowIfCancellationRequested();var row=JArray.Parse(line);if((string?)row[1]!="de")continue;var id=(long)row[0]!;
  foreach(var profile in byId[id]){if(profile.Pos!=(string?)row[3]||!entries.TryGetValue((string)row[2]!,out var owners)||!owners.Contains(profile))continue;foreach(var rel in (JArray)row[4]!){var kind=(string?)rel[0];if(kind!="synonyms"&&kind!="hypernyms"&&kind!="hyponyms"&&kind!="coordinate_terms")continue;var word=(string?)rel[1];if(string.IsNullOrWhiteSpace(word))continue;profile.Related.UnionWith(Expand(word!,token));if(kind=="synonyms"&&Words.IsMatch(word!)&&Words.Match(word!).Value==word&&word!.Length>=4)profile.Bridges.Add(word.Normalize());}profile.Related.Remove((string)row[2]!);}}
 
@@ -33,7 +33,7 @@ namespace RogueTraderGermanTTS {
  if(!bridges.TryGetValue(bridge,out var list)){list=new List<Profile>();bridges.Add(bridge,list);}list.Add(profile);}
  var seen=new Dictionary<string,long>(StringComparer.Ordinal);var ambiguous=new HashSet<string>(StringComparer.Ordinal);
  var edges=new Dictionary<string,HashSet<string>>(StringComparer.Ordinal);
- using var bf=File.OpenRead(relationsPath);using var br=new StreamReader(bf);
+ using var bf=NativePacked119.Open(relationsPath);using var br=new StreamReader(bf);
  while((line=br.ReadLine())!=null){token.ThrowIfCancellationRequested();var row=JArray.Parse(line);if((string?)row[1]!="de")continue;var bridge=((string)row[2]!).Normalize();if(!bridges.ContainsKey(bridge)||ambiguous.Contains(bridge))continue;
  var id=(long)row[0]!;if(seen.TryGetValue(bridge,out var old)&&old!=id){ambiguous.Add(bridge);edges.Remove(bridge);continue;}seen[bridge]=id;
  if(!edges.TryGetValue(bridge,out var targets)){targets=new HashSet<string>(StringComparer.OrdinalIgnoreCase);edges.Add(bridge,targets);}

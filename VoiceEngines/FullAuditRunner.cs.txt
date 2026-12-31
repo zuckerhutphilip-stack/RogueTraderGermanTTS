@@ -1,0 +1,153 @@
+// Standalone .NET 10 audit host. Calls the installed mod's production speech service.
+// Build in a separate console project; do not compile this file into the mod.
+#nullable enable
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
+
+class Audit
+{
+    const BindingFlags F = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
+    static object? Field(object o, string name) => o.GetType().GetField(name, F)!.GetValue(o);
+    static void Set(object o, string name, object? value) => o.GetType().GetField(name, F)!.SetValue(o, value);
+    static string Key(JsonElement c) => c.GetProperty("key").GetString()!;
+    static (int freeMiB,int utilization)? Gpu()
+    {
+        try
+        {
+            using var p=Process.Start(new ProcessStartInfo("nvidia-smi",
+                "--query-gpu=memory.free,utilization.gpu --format=csv,noheader,nounits")
+                {RedirectStandardOutput=true,UseShellExecute=false,CreateNoWindow=true})!;
+            if(!p.WaitForExit(3000)){p.Kill();return null;}
+            var parts=p.StandardOutput.ReadLine()?.Split(',');
+            if(parts?.Length==2 && int.TryParse(parts[0].Trim(),out int free)
+                && int.TryParse(parts[1].Trim(),out int util))return (free,util);
+        }
+        catch {}
+        return null;
+    }
+    static int Main(string[] args)
+    {
+        // repo, test runtime, game managed, installed DLL, cases, output, minutes
+        if (args.Length != 7) throw new ArgumentException("Expected 7 arguments");
+        string repo=args[0], root=args[1], game=args[2], output=args[5];
+        Directory.CreateDirectory(output);
+        string resultPath=Path.Combine(output,"results.jsonl");
+        var done=new HashSet<string>();
+        var failures=new Dictionary<string,int>();
+        if(File.Exists(resultPath)) foreach(var line in File.ReadLines(resultPath))
+        {
+            try { using var j=JsonDocument.Parse(line); var k=Key(j.RootElement);
+                if(j.RootElement.GetProperty("ok").GetBoolean()) done.Add(k);
+                else { failures.TryGetValue(k,out int n); failures[k]=n+1; if(n+1>=2)done.Add(k); } }
+            catch(JsonException) { throw new InvalidDataException("Incomplete results file; preserve it and repair its last line before resuming."); }
+        }
+        AppDomain.CurrentDomain.AssemblyResolve+=(_,a)=>{
+            var name=new AssemblyName(a.Name).Name+".dll";
+            foreach(var dir in new[]{Path.Combine(repo,"UnityModManager"),Path.GetDirectoryName(args[3])!,game})
+            {
+                var path=Path.Combine(dir,name);
+                if(File.Exists(path))return Assembly.LoadFrom(path);
+            }
+            return null;
+        };
+        var dll=Assembly.LoadFrom(args[3]);
+        Type TypeOf(string n)=>dll.GetType("RogueTraderGermanTTS."+n,true)!;
+        using var service=(IDisposable)Activator.CreateInstance(TypeOf("NativeTtsService"),F,null,new object[]{root},null)!;
+        var serviceType=service.GetType();
+        var startup=Field(service,"startup")!;
+        bool Ready()=>(bool)startup.GetType().GetProperty("Ready",F)!.GetValue(startup)!;
+        serviceType.GetMethod("Configure119",F)!.Invoke(service,new object[]{0});
+        if(!SpinWait.SpinUntil(Ready,TimeSpan.FromMinutes(5))) throw new Exception("Linguistic processing not ready");
+        var fetch=serviceType.GetMethod("FetchStreamingAsync",F)!;
+        var segment=TypeOf("Segment");
+        var priority=Enum.Parse(TypeOf("SynthesisPriority"),"High");
+        var clock=Stopwatch.StartNew();
+        int count=0,failed=0;
+        string? loadedGpuModel=null;
+        using var writer=new StreamWriter(resultPath,true) { AutoFlush=true };
+        foreach(var line in File.ReadLines(args[4]))
+        {
+            using var json=JsonDocument.Parse(line);
+            var c=json.RootElement;
+            string key=Key(c);
+            if(done.Contains(key))continue;
+            if(clock.Elapsed.TotalMinutes>=double.Parse(args[6],System.Globalization.CultureInfo.InvariantCulture))break;
+            bool gameRunning=Process.GetProcessesByName("WH40KRT").Length!=0;
+            string model=c.GetProperty("audit_model").GetString()!;
+            bool needsGpu=c.GetProperty("audit_gpu").GetBoolean();
+            string? currentPath=Environment.GetEnvironmentVariable("RT_FULL_AUDIT_CURRENT");
+            if(currentPath!=null) File.WriteAllText(currentPath,JsonSerializer.Serialize(new{key,model,profile=c.GetProperty("profile").GetString(),game_running=gameRunning}));
+            var gpu=needsGpu?Gpu():null;
+            // CPU models do not consume the GPU reservation. A loaded GPU model
+            // already owns its allocation; retain a smaller emergency reserve.
+            int minimum=loadedGpuModel==model?512:1024;
+            if(needsGpu && (!gpu.HasValue || gpu.Value.freeMiB<minimum))
+            {Console.WriteLine("Stopped: less than 1 GiB GPU memory free");return 75;}
+            if(new DriveInfo(Path.GetPathRoot(Path.GetFullPath(output))!).AvailableFreeSpace < 10L*1024*1024*1024+64L*1024*1024)
+            { Console.WriteLine("Stopped: 10 GiB disk reserve"); return 77; }
+            string profile=c.GetProperty("profile").GetString()!;
+            string emotion=c.GetProperty("emotion").GetString()!;
+            string text=c.GetProperty("text").GetString()!;
+            var watch=Stopwatch.StartNew();
+            double? first=null;
+            try
+            {
+                var s=Activator.CreateInstance(segment)!;
+                Set(s,"ProfileId",profile); Set(s,"PreviewEmotion",key.Contains("|style:") ? emotion : null);
+                Set(s,"Speaker","Stimmprobe"); Set(s,"Text",text);
+                Action<int,byte[]> chunk=(_,__)=>{ if(first==null) first=watch.Elapsed.TotalSeconds; };
+                using var timeout=new CancellationTokenSource(TimeSpan.FromMinutes(3));
+                var task=(Task)fetch.Invoke(service,new object[]{s,1f,priority,timeout.Token,chunk})!;
+                task.GetAwaiter().GetResult();
+                var result=task.GetType().GetProperty("Result")!.GetValue(task)!;
+                byte[]? wav=(byte[]?)Field(result,"Audio");
+                string? actual=(string?)Field(result,"Profile");
+                if(wav==null || wav.Length<=44 || actual!=profile)
+                    throw new Exception((string?)Field(result,"Error") ?? "Missing audio or fallback: "+actual);
+                double elapsed=watch.Elapsed.TotalSeconds;
+                int rate=BitConverter.ToInt32(wav,24);
+                if(rate<8000 || rate>48000)throw new Exception("Invalid sample rate");
+                double duration=(wav.Length-44)/2.0/rate;
+                int peak=0,clipped=0,silent=0;
+                double square=0;
+                for(int i=44;i+1<wav.Length;i+=2)
+                {
+                    int sample=BitConverter.ToInt16(wav,i);
+                    peak=Math.Max(peak,Math.Abs(sample)); square+=(double)sample*sample;
+                    if(sample>=32760 || sample<=-32760)clipped++;
+                    if(Math.Abs(sample)<100)silent++;
+                }
+                if(peak==0)throw new Exception("Silent audio");
+                string file=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(key)))+".wav";
+                File.WriteAllBytes(Path.Combine(output,file+".part"),wav);
+                File.Move(Path.Combine(output,file+".part"),Path.Combine(output,file),true);
+                writer.WriteLine(JsonSerializer.Serialize(new{key,profile,emotion,ok=true,seconds=elapsed,
+                    first_chunk_seconds=first ?? elapsed,streamed=first!=null,audio_seconds=duration,
+                    rtf=elapsed/duration,rate,peak,rms=Math.Sqrt(square/((wav.Length-44)/2.0)),
+                    clipped_samples=clipped,quiet_fraction=silent/((wav.Length-44)/2.0),
+                    gpu_free_mib_before=gpu?.freeMiB,gpu_util_before=gpu?.utilization,
+                    game_running=gameRunning,model,file}));
+                done.Add(key);
+                if(needsGpu)loadedGpuModel=model;
+            }
+            catch(Exception e)
+            {
+                failed++;
+                writer.WriteLine(JsonSerializer.Serialize(new{key,profile,emotion,ok=false,
+                    seconds=watch.Elapsed.TotalSeconds,game_running=gameRunning,model,error=e.GetBaseException().Message}));
+                loadedGpuModel=null;
+            }
+            count++;
+            if(count%25==0)Console.WriteLine($"Completed {count}, failures {failed}, elapsed {clock.Elapsed}");
+        }
+        Console.WriteLine($"Stopped after {count} cases, failures {failed}, successes stored {done.Count}");
+        return failed==0?0:1;
+    }
+}

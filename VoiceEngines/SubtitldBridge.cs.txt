@@ -1,0 +1,140 @@
+// Experimental bridge for separately staged Subtitld add-ons. Binary protocol matches Worker.h.
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.Text;
+using System.Text.Json;
+using System.Runtime.InteropServices;
+
+class Bridge
+{
+    // Closing the bridge also closes the job and terminates the add-on process.
+    sealed class KillJob : IDisposable
+    {
+        [StructLayout(LayoutKind.Sequential)] struct Basic
+        {
+            public long ProcessTime,JobTime;
+            public uint Flags;
+            public UIntPtr MinWorkingSet,MaxWorkingSet;
+            public uint ActiveProcesses;
+            public UIntPtr Affinity;
+            public uint Priority,Scheduling;
+        }
+        [StructLayout(LayoutKind.Sequential)] struct Counters
+        {
+            public ulong ReadOps,WriteOps,OtherOps,ReadBytes,WriteBytes,OtherBytes;
+        }
+        [StructLayout(LayoutKind.Sequential)] struct Extended
+        {
+            public Basic Basic;
+            public Counters Io;
+            public UIntPtr ProcessMemory,JobMemory,PeakProcessMemory,PeakJobMemory;
+        }
+        [DllImport("kernel32.dll",SetLastError=true)] static extern IntPtr CreateJobObject(IntPtr a,IntPtr name);
+        [DllImport("kernel32.dll",SetLastError=true)] static extern bool SetInformationJobObject(IntPtr job,int type,IntPtr data,uint size);
+        [DllImport("kernel32.dll",SetLastError=true)] static extern bool AssignProcessToJobObject(IntPtr job,IntPtr process);
+        [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr handle);
+        IntPtr handle;
+        public KillJob(Process child)
+        {
+            handle=CreateJobObject(IntPtr.Zero,IntPtr.Zero);
+            if(handle==IntPtr.Zero){child.Kill(true);throw new IOException("CreateJobObject failed");}
+            var data=new Extended{Basic=new Basic{Flags=0x2000}};
+            int size=Marshal.SizeOf<Extended>();
+            IntPtr ptr=Marshal.AllocHGlobal(size);
+            try
+            {
+                Marshal.StructureToPtr(data,ptr,false);
+                if(!SetInformationJobObject(handle,9,ptr,(uint)size) || !AssignProcessToJobObject(handle,child.Handle))
+                {CloseHandle(handle);handle=IntPtr.Zero;child.Kill(true);throw new IOException("Job assignment failed");}
+            }
+            finally {Marshal.FreeHGlobal(ptr);}
+        }
+        public void Dispose(){if(handle!=IntPtr.Zero){CloseHandle(handle);handle=IntPtr.Zero;}}
+    }
+    static int Main()
+    {
+        var config=JsonDocument.Parse(File.ReadAllText("bridge.json")).RootElement;
+        var voices=config.GetProperty("voices").EnumerateArray().Select(x=>x.GetString()!).ToArray();
+        var start=new ProcessStartInfo(config.GetProperty("exe").GetString()!)
+        {
+            UseShellExecute=false,CreateNoWindow=true,RedirectStandardInput=true,
+            RedirectStandardOutput=true,RedirectStandardError=true
+        };
+        start.Environment["SUBTITLD_MODELS_DIR"]=config.GetProperty("models").GetString()!;
+        start.Environment["SUBTITLD_TEMP_DIR"]=Directory.GetCurrentDirectory();
+        start.Environment["HF_HUB_OFFLINE"]="1";
+        start.Environment["OMP_NUM_THREADS"]="2";
+        using var child=Process.Start(start)!;
+        using var job=new KillJob(child);
+        _=child.StandardError.BaseStream.CopyToAsync(Stream.Null);
+        var send=child.StandardInput;
+        send.AutoFlush=true;
+        string ReadFrame()=>child.StandardOutput.ReadLine() ?? throw new EndOfStreamException("Add-on stopped");
+        void Send(object message)=>send.WriteLine(JsonSerializer.Serialize(message));
+        using var input=new BinaryReader(Console.OpenStandardInput());
+        using var output=new BinaryWriter(Console.OpenStandardOutput());
+        try
+        {
+            using var hello=JsonDocument.Parse(ReadFrame());
+            if(hello.RootElement.GetProperty("type").GetString()!="hello")throw new InvalidDataException("hello");
+            Send(new{type="ready",host="local-mod-audit"});
+            int seq=0;
+            while(true)
+            {
+                int speaker;
+                try { speaker=input.ReadInt32(); } catch(EndOfStreamException){break;}
+                int emotion=input.ReadInt32(); float speed=input.ReadSingle(); int size=input.ReadInt32();
+                if(speaker<0 || speaker>=voices.Length || size<1 || size>100000 || emotion!=0)
+                    throw new InvalidDataException("request");
+                string text=Encoding.UTF8.GetString(input.ReadBytes(size));
+                string id="case-"+(++seq);
+                string path=Path.Combine(Directory.GetCurrentDirectory(),Guid.NewGuid().ToString("N")+".wav");
+                try
+                {
+                    Send(new{id,type="tts.synthesize",@params=new{text,voice=voices[speaker],language="de",seed=5,output_path=path}});
+                    while(true)
+                    {
+                        using var frame=JsonDocument.Parse(ReadFrame());
+                        var r=frame.RootElement;
+                        if(!r.TryGetProperty("id",out var rid) || rid.GetString()!=id)continue;
+                        string? type=r.GetProperty("type").GetString();
+                        if(type=="error")throw new InvalidDataException("Add-on synthesis failed");
+                        if(type=="result")break;
+                    }
+                    using var wav=new BinaryReader(File.OpenRead(path));
+                    if(new string(wav.ReadChars(4))!="RIFF")throw new InvalidDataException("RIFF");
+                    wav.ReadInt32();
+                    if(new string(wav.ReadChars(4))!="WAVE")throw new InvalidDataException("WAVE");
+                    int rate=0,channels=0,bits=0,format=0;
+                    byte[]? data=null;
+                    while(wav.BaseStream.Position+8<=wav.BaseStream.Length)
+                    {
+                        string tag=new string(wav.ReadChars(4)); int length=wav.ReadInt32();
+                        if(length<0 || wav.BaseStream.Position+length>wav.BaseStream.Length)throw new InvalidDataException("chunk");
+                        long end=wav.BaseStream.Position+length+(length&1);
+                        if(tag=="fmt ")
+                        {
+                            format=wav.ReadUInt16();channels=wav.ReadUInt16();rate=wav.ReadInt32();
+                            wav.ReadInt32();wav.ReadUInt16();bits=wav.ReadUInt16();
+                        }
+                        else if(tag=="data")data=wav.ReadBytes(length);
+                        wav.BaseStream.Position=end;
+                    }
+                    if(format!=1 || channels!=1 || bits!=16 || data==null || data.Length%2!=0 || rate<8000 || rate>48000)
+                        throw new InvalidDataException("Expected mono PCM16");
+                    output.Write(rate);output.Write(data.Length/2);
+                    for(int i=0;i<data.Length;i+=2)output.Write(BitConverter.ToInt16(data,i)/32768f);
+                    output.Flush();
+                }
+                finally { if(File.Exists(path))File.Delete(path); }
+            }
+            Send(new{type="shutdown"});
+        }
+        finally
+        {
+            if(!child.WaitForExit(2000))child.Kill(entireProcessTree:true);
+        }
+        return 0;
+    }
+}

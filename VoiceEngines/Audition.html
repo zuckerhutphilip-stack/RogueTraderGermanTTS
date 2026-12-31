@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stimmenvergleich · Rogue Trader</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101719;color:#edf0e9;font:16px/1.45 system-ui,sans-serif;--gold:#e7c384;--line:#354445;--muted:#aac0be}
+main{width:min(1180px,96%);margin:24px auto}h1,h2,p{margin:0}h1{font:36px Georgia;color:var(--gold)}h2{font-size:21px;overflow-wrap:anywhere}small,label,summary{color:var(--muted)}button,select,input{font:inherit;background:#182528;color:inherit;padding:8px 11px;border:1px solid #536565;border-radius:6px;max-width:100%}button,select,summary{cursor:pointer}button:hover,tr:hover{background:#324244}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #e7c384}
+button.on,.primary{background:var(--gold);color:#172223}button:disabled{opacity:.45}header,.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}header{justify-content:space-between}progress{width:100%;accent-color:var(--gold);height:8px}article{display:grid;grid-template-columns:1fr 1fr;gap:22px;border:1px solid var(--line);border-radius:12px;padding:18px;background:#1a282b;margin:14px 0}
+audio{width:100%;height:44px;margin:12px 0 6px}blockquote{font:20px/1.45 Georgia;margin:14px 0;color:#e8dfcd}
+#rating button{font-size:17px;padding:5px 12px}#memo{width:100%}#panel{display:grid;gap:8px}#list{overflow:auto;max-height:49vh;border:1px solid var(--line);margin:12px 0}table{border-collapse:collapse;width:100%;font-size:15px;text-align:left}th,td{padding:9px 13px;border-bottom:1px solid var(--line)}th{background:#243637;position:sticky;top:0;color:var(--muted)}td:first-child{color:var(--gold);font-variant-numeric:tabular-nums}tr[aria-current=true]{background:#354948;box-shadow:inset 4px 0 var(--gold)}tbody tr{cursor:pointer}td button{border:none;background:none;text-align:left;padding:1px 3px}td:last-child{max-width:17em;overflow-wrap:anywhere}.warn{color:#ffb993}label{display:flex;align-items:center;gap:6px}#query{flex:1;min-width:135px}#track{margin:8px 0}details{padding:10px 0}a{color:var(--gold)}@media(max-width:780px){article{grid-template-columns:1fr}#list{max-height:60vh}main{margin:12px auto}h1{font-size:27px}td,th{padding:7px}article{padding:12px}}
+</style>
+<main><header><div><small>ROGUE TRADER · GERMAN TTS · 0.9.6</small><h1>Stimmenvergleich</h1></div>
+<div class="row"><button id="csv">CSV für Excel</button><button id="save">Bewertungen sichern</button><button id="load">Laden</button><input id="upload" type="file" accept=".json" hidden></div></header>
+<div id="track"><div class="row"><span id="counts"></span><small id="status"></small></div><progress id="progress"></progress></div>
+<article><div><small id="model"></small><h2 id="name"></h2><small class="warn" id="hint"></small>
+<blockquote>„Bist du noch da?“, fragt er. „Ja – aber ich muss nun zum Tor!“</blockquote>
+<audio id="player" controls preload="metadata"></audio>
+<div class="row"><button id="prev">← Zurück</button><button id="again">Wiederholen</button><button id="next" class="primary">Weiter →</button><label><input id="auto" type="checkbox">Automatisch</label></div>
+</div><div id="panel"><div><small>Stimmtyp</small><div class="row" id="gender"></div></div>
+<div><small>Qualität · 1 schlecht bis 5 ausgezeichnet</small><div class="row" id="rating"></div></div>
+<input id="memo" maxlength="500" placeholder="Notiz, z. B. passende Rolle oder Aussprache" aria-label="Notiz">
+<small>Leertaste für Start und Pause · Pfeile zum Wechseln · M / W / R · 1 bis 5</small></div></article>
+<div class="row"><input type="search" id="query" placeholder="Stimme suchen …" aria-label="Suche">
+<select id="system" aria-label="System"><option value="">Alle Systeme</option></select>
+<select id="type" aria-label="Stimmtyp"><option value="">Alle Stimmtypen</option><option>Männlich</option><option>Weiblich</option><option>Roboter</option><option>Offen</option></select>
+<select id="quality" aria-label="Qualität"><option value="">Alle Bewertungen</option><option value="-1">Noch zu prüfen</option><option value="0">Ohne Wertung</option><option value="5">5 Sterne</option><option value="4">4 Sterne</option><option value="3">3 Sterne</option><option value="2">2 Sterne</option><option value="1">1 Stern</option></select>
+<select id="sort" aria-label="Sortierung"><option>Nummer</option><option>Qualität ↓</option><option>Stimmtyp</option><option>Sprachsystem</option><option>Name</option><option>Dauer</option></select><button id="clear">Filter zurücksetzen</button></div>
+<div id="list"><table><thead><tr><th>Nr.</th><th>Profil</th><th>System</th><th>Dauer</th><th>Stimmtyp</th><th>Qualität</th><th>Notiz</th></tr></thead><tbody id="rows"></tbody></table></div>
+<details><summary>Hinweise zu Hörproben und Sicherung</summary>
+<p>Die WAV-Dateien stammen aus dem Sprachdienst der Mod. Die automatische Sprachverarbeitung von Punkt 119 war bereit. Das Dialogtempo lag bei 1,5. Pausen und Aussprache hängen vom jeweiligen Modell ab. Die Spielumgebung und der Audiomixer von Unity sind nicht enthalten. Die Profilnummern sind technische Kennungen. Ähnlich klingende Stimmen können in mehreren Modellen vorkommen.</p>
+<p>Bewertungen werden nach Möglichkeit in diesem Browser gespeichert. Nutze „Bewertungen sichern“ vor dem Verschieben der Hörliste oder vor einem Browserwechsel. „Laden“ übernimmt die gespeicherten Einträge nach Profil-ID. Das ändert keine Einstellungen der Mod. Halte den Ordner Audio und diese Datei zusammen.</p></details>
+</main><script>
+'use strict';
+const data=/*AUDIO_ROWS*/[], $=id=>document.getElementById(id), player=$('player'), types=['Offen','Männlich','Weiblich','Roboter'], storeKey='rtgtts-auditions-096';
+let selected=data[0], visible=[], marks=Object.create(null), orderIndex=0;
+function merge(input){
+ for(const a of data){
+  let x=input[a.id];
+  if(x && Number.isInteger(x.q)&&x.q>=0&&x.q<=5&&types.includes(x.g)&&typeof x.n==='string')marks[a.id]={q:x.q,g:x.g,n:x.n.slice(0,500)};
+ }
+}
+try{merge(JSON.parse(localStorage.getItem(storeKey)||'{}'))}catch{}
+const mark=a=>marks[a.id]||{g:'Offen',q:0,n:''};
+function update(){
+ try{localStorage.setItem(storeKey,JSON.stringify(marks));$('status').textContent='Im Browser gespeichert'}
+ catch{$('status').textContent='Bitte Bewertungen als Datei sichern'}
+}
+function cell(tr,t){let c=tr.insertCell();c.textContent=t;return c}
+function rowText(tr,a){
+ const x=mark(a);tr.cells[4].textContent=x.g;tr.cells[5].textContent=x.q?'★'.repeat(x.q):'–';tr.cells[6].textContent=x.n;
+}
+function count(){
+ let n=data.filter(a=>mark(a).q&&mark(a).g!=='Offen').length;
+ $('counts').textContent=n+' von '+data.length+' eingeordnet · '+visible.length+' in der Liste';
+ $('progress').value=n;$('progress').max=data.length;
+}
+function change(k,v){
+ if(!selected)return;
+ const x=mark(selected);x[k]=v;marks[selected.id]=x;update();
+ let row=$('r'+selected.i);if(row)rowText(row,selected);
+ highlight();count();
+}
+function highlight(){
+ for(let [id,k] of [['gender','g'],['rating','q']])for(let b of $(id).children){
+ const active=!!selected && String(mark(selected)[k])===b.value;
+ b.classList.toggle('on',active);b.setAttribute('aria-pressed',String(active));b.disabled=!selected;}
+}
+for(let [id,items,k] of [['gender',types,'g'],['rating',[0,1,2,3,4,5],'q']])for(let v of items){
+ let b=document.createElement('button');b.value=v;b.textContent=v===0?'Ohne':v;b.onclick=()=>change(k,v);$(id).append(b)
+}
+function play(){player.play().catch(()=>{$('status').textContent='Wiedergabe über den Player starten oder Audiodatei prüfen.'})}
+function select(a,start=false,scroll=false){
+ const old=selected;
+ if(old && $('r'+old.i))$('r'+old.i).removeAttribute('aria-current');
+ selected=a;
+ if(old!==a||!player.getAttribute('src')){
+ player.pause();if(a)player.src=a.file;else{player.removeAttribute('src');player.load()}}
+ $('name').textContent=a?a.id:'Keine Treffer';$('model').textContent=a?('#'+a.i+' · '+a.system+' · '+a.hz+' Hz'):'Filter ändern';
+ $('hint').textContent=a?a.note:'';
+ $('memo').disabled=!a;$('memo').value=a?mark(a).n:'';
+ for(let id of ['next','prev','again'])$(id).disabled=!a;
+ highlight();
+ if(!a)return;
+ let tr=$('r'+a.i);if(tr){tr.setAttribute('aria-current','true');if(scroll)tr.scrollIntoView({block:'nearest'})}
+ if(start){player.currentTime=0;play()}
+}
+function filter(){
+ let q=$('query').value.toLowerCase(),s=$('system').value,g=$('type').value,v=$('quality').value;
+ visible=data.filter(a=>{
+  const x=mark(a);
+  return (!s||s===a.system)&&(!g||x.g===g)&&(!v||(v==='-1'?(!x.q||x.g==='Offen'):x.q===Number(v)))&&[a.id,a.system,String(a.i),x.n].some(t=>t.toLowerCase().includes(q))
+ });
+ orderIndex=$('sort').selectedIndex;
+ visible.sort((a,b)=>{switch(orderIndex){
+ case 1:return mark(b).q-mark(a).q;case 2:return mark(a).g.localeCompare(mark(b).g,'de')||mark(b).q-mark(a).q;
+ case 3:return a.system.localeCompare(b.system,'de');case 4:return a.id.localeCompare(b.id,'de');case 5:return a.sec-b.sec;default:return a.i-b.i;}});
+ $('rows').replaceChildren();for(let a of visible){
+ let tr=$('rows').insertRow();tr.id='r'+a.i;cell(tr,a.i);let btn=document.createElement('button');btn.textContent=a.id;cell(tr,'').append(btn);cell(tr,a.system);cell(tr,a.sec.toFixed(2).replace('.',',')+' s');cell(tr,'');cell(tr,'');cell(tr,'');rowText(tr,a);
+ tr.onclick=()=>select(a,true);
+ }
+ select(visible.includes(selected)?selected:visible[0]);count();
+}
+function step(n){
+ let pos=visible.indexOf(selected);
+ if(pos<0)return;
+ let a=visible[pos+n];
+ if(!a && $('auto').checked&&n>0){$('auto').checked=false;return;}
+ select(a||visible[n>0?0:visible.length-1],true,true);
+}
+for(let s of [...new Set(data.map(a=>a.system))].sort())$('system').add(new Option(s,s));
+$('next').onclick=()=>step(1);$('prev').onclick=()=>step(-1);$('again').onclick=()=>select(selected,true);
+player.onended=()=>{if($('auto').checked)step(1)};
+$('memo').oninput=e=>change('n',e.target.value);
+for(let f of ['query','system','type','quality','sort'])$(f).oninput=filter;
+$('clear').onclick=()=>{for(let f of ['query','system','type','quality'])$(f).value='';$('sort').selectedIndex=0;filter()};
+document.onkeydown=e=>{
+ if(e.ctrlKey||e.altKey||e.metaKey||['INPUT','SELECT','TEXTAREA','AUDIO'].includes(e.target.tagName)||!selected)return;
+ const k=e.key.toLowerCase();
+ if(k===' '){e.preventDefault();player.paused?play():player.pause()}
+ if(k==='arrowleft'||k==='arrowright'){e.preventDefault();step(k==='arrowleft'?-1:1)}
+ if(/^[0-5]$/.test(k))change('q',Number(k));
+ if(['m','w','r'].includes(k))change('g',types['mwr'.indexOf(k)+1]);
+};
+function download(name,text,mime){
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:mime}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)
+}
+$('save').onclick=()=>download('Bewertungen.json',JSON.stringify(marks,null,2),'application/json');
+$('load').onclick=()=>$('upload').click();
+$('upload').onchange=async e=>{try{
+ const file=e.target.files[0];if(!file)return;
+ const obj=JSON.parse(await file.text());
+ if(!obj||!Object.keys(obj).some(k=>data.some(a=>a.id===k)))throw Error();
+ if(Object.keys(marks).length&&!confirm('Gespeicherte Einträge für dieselben Profile überschreiben?'))return;
+ merge(obj);update();filter()
+ }catch{$('status').textContent='Keine passende Bewertungsdatei'}finally{e.target.value=''}};
+$('csv').onclick=()=>{
+ const quote=v=>{let s=String(v);return '"'+(/^[\s]*[=@+\-]/.test(s)?"'":"")+s.replaceAll('"','""')+'"'};
+ const rows=[['Nummer','Profil','System','Stimmtyp','Qualität','Notiz','Datei','Dauer (s)'],...data.map(a=>[a.i,a.id,a.system,mark(a).g,mark(a).q||'',mark(a).n,a.file,String(a.sec).replace('.',',')])];
+ download('Stimmenbewertungen.csv','\ufeff'+rows.map(r=>r.map(quote).join(';')).join('\r\n'),'text/csv')
+};
+filter();
+</script></html>

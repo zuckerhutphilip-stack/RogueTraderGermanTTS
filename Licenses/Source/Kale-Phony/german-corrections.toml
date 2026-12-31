@@ -1,0 +1,1169 @@
+# Reviewed corrections to the German pronunciation dictionary.
+#
+# Base: Montreal Forced Aligner German dictionary v3.0.0 (CC BY 4.0), sha256
+# a73c24711fd29fa20e09ec133ff850a52a2759d1d79c362b4c20f12db2ff251c, most probable variant per word.
+# The upstream file stays unmodified. The dictionary packer and phony_de apply this file on top of it.
+# Audit and method: docs/german-dictionary-audit.md.
+#
+# word      dictionary key: lower case, ss for ß
+# upstream  the phones this entry replaces; the loader refuses the file if the dictionary says something else.
+#           Without `upstream` the word is added and must be absent from the dictionary.
+# phones    corrected phones in the dictionary's own notation (MFA German phone set)
+# plan      what the frontend emits for the word: shared phone set, ˈ before the stressed phone. Stress is not
+#           stored in the dictionary; both engines derive it by rule, and the loader checks `plan` against that rule
+#           (for be-/ge- written with a full vowel the rule looks the rest of the word up in the dictionary, so that
+#           check is repeated when the file is applied).
+# reason    why the upstream entry is wrong
+# evidence  what supports the corrected phones
+#
+# Only entries the audit classed as clearly wrong belong here. Names, foreign words and open questions are listed in
+# the audit for the owner.
+
+format = 1
+
+
+# The diphthong spelled äu or eu was read as two vowels or as another vowel
+
+[[correction]]
+word = "räum"
+upstream = "ʁ eː ʊ m"
+phones = "ʁ ɔʏ m"
+plan = "ʁ ˈɔɪ m"
+reason = "äu/eu is the diphthong ɔʏ here; upstream reads other vowels"
+evidence = ["dictionary: räume = ʁ ɔʏ m ə, räumen = ʁ ɔʏ m ə n, räumt = ʁ ɔʏ m t", "fallback model (shared phones): ʁ ɔɪ m"]
+
+[[correction]]
+word = "träum"
+upstream = "t ʁ eː ʊ m"
+phones = "t ʁ ɔʏ m"
+plan = "t ʁ ˈɔɪ m"
+reason = "äu/eu is the diphthong ɔʏ here; upstream reads other vowels"
+evidence = ["dictionary: träume = t ʁ ɔʏ m ə, träumen = t ʁ ɔʏ m ə n, träumt = t ʁ ɔʏ m t", "fallback model (shared phones): t ʁ ɔɪ m"]
+
+[[correction]]
+word = "fräulein"
+upstream = "f ʁ ɔ l aj n"
+phones = "f ʁ ɔʏ l aj n"
+plan = "f ʁ ˈɔɪ l aɪ n"
+reason = "äu/eu is the diphthong ɔʏ here; upstream reads other vowels"
+evidence = ["dictionary: second upstream variant of the same word, f ʁ ɔʏ l aj n (probability 0.4 against 0.99)", "fallback model (shared phones): f ʁ ɔɪ l aɪ n"]
+
+[[correction]]
+word = "zigeuner"
+upstream = "ts ɪ j uː n ɐ"
+phones = "ts ɪ ɡ ɔʏ n ɐ"
+plan = "ts ˈɪ ɡ ɔɪ n ɐ"
+reason = "äu/eu is the diphthong ɔʏ here; upstream reads other vowels"
+evidence = ["upstream reads g as j and eu as uː (ts ɪ j uː n ɐ)", "dictionary: zigeunern = ts ɪ ɔʏ n ɐ n (eu as ɔʏ)"]
+
+[[correction]]
+word = "zigeunerin"
+upstream = "ts ɪ j uː n ə ʁ ɪ n"
+phones = "ts ɪ ɡ ɔʏ n ə ʁ ɪ n"
+plan = "ts ˈɪ ɡ ɔɪ n ə ʁ ɪ n"
+reason = "äu/eu is the diphthong ɔʏ here; upstream reads other vowels"
+evidence = ["same stem as zigeuner", "dictionary: zigeunern = ts ɪ ɔʏ n ɐ n (eu as ɔʏ)"]
+
+[[correction]]
+word = "zigeunerische"
+upstream = "ts ɪ j uː n ə ʁ ɪ ʃ ə"
+phones = "ts ɪ ɡ ɔʏ n ə ʁ ɪ ʃ ə"
+plan = "ts ˈɪ ɡ ɔɪ n ə ʁ ɪ ʃ ə"
+reason = "äu/eu is the diphthong ɔʏ here; upstream reads other vowels"
+evidence = ["same stem as zigeuner", "dictionary: zigeunern = ts ɪ ɔʏ n ɐ n (eu as ɔʏ)"]
+
+[[correction]]
+word = "kommandeurs"
+upstream = "kʰ ɔ m a n d eː ʊ ʁ s"
+phones = "kʰ ɔ m a n d øː ʁ s"
+plan = "k ɔ m a n d ˈøː ʁ s"
+reason = "äu/eu is the diphthong ɔʏ here; upstream reads other vowels"
+evidence = ["dictionary: kommandeur = kʰ ɔ m a n d øː ʁ", "the dictionary reads French -eur and -euse with øː in 183 entries (Friseur, Ingenieur, Amateur)"]
+
+
+# A phone is missing or added next to the diphthong
+
+[[correction]]
+word = "zigeunern"
+upstream = "ts ɪ ɔʏ n ɐ n"
+phones = "ts ɪ ɡ ɔʏ n ɐ n"
+plan = "ts ˈɪ ɡ ɔɪ n ɐ n"
+reason = "upstream has an extra or a missing phone next to the diphthong"
+evidence = ["upstream has no phone for g (ts ɪ ɔʏ n ɐ n); found through the family of zigeuner"]
+
+[[correction]]
+word = "geäussert"
+upstream = "ɡ ə eː ɔʏ s ɐ t"
+phones = "ɡ ə ɔʏ s ɐ t"
+plan = "ɡ ə ˈɔɪ s ɐ t"
+reason = "upstream has an extra or a missing phone next to the diphthong"
+evidence = ["dictionary: äussert = ɔʏ s ɐ t, äusserte = ɔʏ s ɐ tʰ ə", "ge- plus äussert: no vowel stands between the prefix and the diphthong"]
+
+[[correction]]
+word = "geäusserte"
+upstream = "ɡ ə eː ɔʏ s ɐ tʰ ə"
+phones = "ɡ ə ɔʏ s ɐ tʰ ə"
+plan = "ɡ ə ˈɔɪ s ɐ t ə"
+reason = "upstream has an extra or a missing phone next to the diphthong"
+evidence = ["dictionary: äussert = ɔʏ s ɐ t, äusserte = ɔʏ s ɐ tʰ ə", "ge- plus äussert: no vowel stands between the prefix and the diphthong"]
+
+[[correction]]
+word = "geäusserten"
+upstream = "ɡ ə eː ɔʏ s ɐ tʰ ə n"
+phones = "ɡ ə ɔʏ s ɐ tʰ ə n"
+plan = "ɡ ə ˈɔɪ s ɐ t ə n"
+reason = "upstream has an extra or a missing phone next to the diphthong"
+evidence = ["dictionary: äussert = ɔʏ s ɐ t, äusserte = ɔʏ s ɐ tʰ ə", "ge- plus äussert: no vowel stands between the prefix and the diphthong"]
+
+[[correction]]
+word = "geäusserter"
+upstream = "ɡ ə eː ɔʏ s ɐ tʰ ɐ"
+phones = "ɡ ə ɔʏ s ɐ tʰ ɐ"
+plan = "ɡ ə ˈɔɪ s ɐ t ɐ"
+reason = "upstream has an extra or a missing phone next to the diphthong"
+evidence = ["dictionary: äussert = ɔʏ s ɐ t, äusserte = ɔʏ s ɐ tʰ ə", "ge- plus äussert: no vowel stands between the prefix and the diphthong"]
+
+[[correction]]
+word = "schwimmeuropameisterschaften"
+upstream = "ʃ v ɪ m ə ɔʏ ʁ oː pʰ a m aj s t ɐ ʃ a f tʰ ə n"
+phones = "ʃ v ɪ m ɔʏ ʁ oː pʰ a m aj s t ɐ ʃ a f tʰ ə n"
+plan = "ʃ v ˈɪ m ɔɪ ʁ oː p a m aɪ s t ɐ ʃ a f t ə n"
+reason = "upstream has an extra or a missing phone next to the diphthong"
+evidence = ["dictionary: schwimm = ʃ v ɪ m", "dictionary: second variant of europameisterschaften = ɔʏ ʁ oː pʰ a m aj s t ɐ ʃ a f tʰ ə n"]
+
+
+# French -eur words read with the German diphthong
+
+[[correction]]
+word = "bauingenieure"
+upstream = "b aw ɪ ɲ ɟ ɛ n iː ɔʏ ʁ ə"
+phones = "b aw ɪ ɲ ɟ ɛ n iː øː ʁ ə"
+plan = "b ˈaʊ ɪ n ɡ ɛ n iː øː ʁ ə"
+reason = "French -eur: the vowel is øː as in the singular, not the German diphthong"
+evidence = ["dictionary: bauingenieur = b aw ɪ ɲ ɟ ɛ n iː øː ʁ", "the plural keeps the vowel of the singular; the dictionary reads French -eur and -euse with øː in 183 entries"]
+
+[[correction]]
+word = "deserteure"
+upstream = "d ɛ z ɛ ɐ tʰ ɔʏ ʁ ə"
+phones = "d ɛ z ɛ ɐ tʰ øː ʁ ə"
+plan = "d ɛ z ɛ ɐ t ˈøː ʁ ə"
+reason = "French -eur: the vowel is øː as in the singular, not the German diphthong"
+evidence = ["dictionary: deserteur = d ɛ s ɛ ʁ tʰ øː ʁ", "the plural keeps the vowel of the singular; the dictionary reads French -eur and -euse with øː in 183 entries"]
+
+[[correction]]
+word = "exporteure"
+upstream = "ɛ k s p ɔ ʁ tʰ ɔʏ ʁ ə"
+phones = "ɛ k s p ɔ ʁ tʰ øː ʁ ə"
+plan = "ɛ k s p ɔ ʁ t ˈøː ʁ ə"
+reason = "French -eur: the vowel is øː as in the singular, not the German diphthong"
+evidence = ["dictionary: exporteur = ɛ k s p ɔ ʁ tʰ øː ʁ", "the plural keeps the vowel of the singular; the dictionary reads French -eur and -euse with øː in 183 entries"]
+
+[[correction]]
+word = "filmregisseuren"
+upstream = "f ɪ l m ʁ ɛ ɟ ɪ s ɔʏ ʁ ə n"
+phones = "f ɪ l m ʁ ɛ ɟ ɪ s øː ʁ ə n"
+plan = "f ˈɪ l m ʁ ɛ ɡ ɪ s øː ʁ ə n"
+reason = "French -eur: the vowel is øː as in the singular, not the German diphthong"
+evidence = ["dictionary: filmregisseur = f ɪ l m ʁ ɛ ɟ ɪ s z øː ɐ", "the plural keeps the vowel of the singular; the dictionary reads French -eur and -euse with øː in 183 entries"]
+
+[[correction]]
+word = "generalgouverneure"
+upstream = "ɟ ɛ n ə ʁ aː l ɡ ʊ v ɛ ʁ n ɔʏ ʁ ə"
+phones = "ɟ ɛ n ə ʁ aː l ɡ ʊ v ɛ ʁ n øː ʁ ə"
+plan = "ɡ ɛ n ə ʁ ˈaː l ɡ ʊ v ɛ ʁ n øː ʁ ə"
+reason = "French -eur: the vowel is øː as in the singular, not the German diphthong"
+evidence = ["dictionary: generalgouverneur = ɟ ɛ n ə ʁ aː l ɡ ʊ v ɛ ʁ n øː ʁ", "the plural keeps the vowel of the singular; the dictionary reads French -eur and -euse with øː in 183 entries"]
+
+[[correction]]
+word = "gouverneure"
+upstream = "ɡ ʊ v ɛ ʁ n ɔʏ ʁ ə"
+phones = "ɡ ʊ v ɛ ʁ n øː ʁ ə"
+plan = "ɡ ʊ v ɛ ʁ n ˈøː ʁ ə"
+reason = "French -eur: the vowel is øː as in the singular, not the German diphthong"
+evidence = ["dictionary: gouverneur = ɡ ʊ v ɛ ʁ n øː ʁ", "the plural keeps the vowel of the singular; the dictionary reads French -eur and -euse with øː in 183 entries"]
+
+[[correction]]
+word = "gouverneurs"
+upstream = "ɡ ʊ v ɛ ɐ n ɔʏ ɐ s"
+phones = "ɡ ʊ v ɛ ɐ n øː ɐ s"
+plan = "ɡ ʊ v ɛ ɐ n ˈøː ɐ s"
+reason = "French -eur: the vowel is øː as in the singular, not the German diphthong"
+evidence = ["dictionary: gouverneur = ɡ ʊ v ɛ ʁ n øː ʁ", "the plural keeps the vowel of the singular; the dictionary reads French -eur and -euse with øː in 183 entries"]
+
+[[correction]]
+word = "gouverneurspalast"
+upstream = "ɡ ʊ v ɛ ʁ n ɔʏ ʁ s p a l a s t"
+phones = "ɡ ʊ v ɛ ʁ n øː ʁ s p a l a s t"
+plan = "ɡ ʊ v ɛ ʁ n ˈøː ʁ s p a l a s t"
+reason = "French -eur: the vowel is øː as in the singular, not the German diphthong"
+evidence = ["dictionary: gouverneur = ɡ ʊ v ɛ ʁ n øː ʁ", "the plural keeps the vowel of the singular; the dictionary reads French -eur and -euse with øː in 183 entries"]
+
+[[correction]]
+word = "gouverneurswahlen"
+upstream = "ɡ ʊ v ɛ ʁ n ɔʏ ʁ s v aː l ə n"
+phones = "ɡ ʊ v ɛ ʁ n øː ʁ s v aː l ə n"
+plan = "ɡ ʊ v ɛ ʁ n ˈøː ʁ s v aː l ə n"
+reason = "French -eur: the vowel is øː as in the singular, not the German diphthong"
+evidence = ["dictionary: gouverneur = ɡ ʊ v ɛ ʁ n øː ʁ", "the plural keeps the vowel of the singular; the dictionary reads French -eur and -euse with øː in 183 entries"]
+
+[[correction]]
+word = "gouverneurszeit"
+upstream = "ɡ ʊ v ɛ ɐ n ɔʏ ɐ s ts aj t"
+phones = "ɡ ʊ v ɛ ɐ n øː ɐ s ts aj t"
+plan = "ɡ ʊ v ɛ ɐ n ˈøː ɐ s ts aɪ t"
+reason = "French -eur: the vowel is øː as in the singular, not the German diphthong"
+evidence = ["dictionary: gouverneur = ɡ ʊ v ɛ ʁ n øː ʁ", "the plural keeps the vowel of the singular; the dictionary reads French -eur and -euse with øː in 183 entries"]
+
+[[correction]]
+word = "importeure"
+upstream = "ɪ m pʰ ɔ ʁ tʰ ɔʏ ʁ ə"
+phones = "ɪ m pʰ ɔ ʁ tʰ øː ʁ ə"
+plan = "ɪ m p ɔ ʁ t ˈøː ʁ ə"
+reason = "French -eur: the vowel is øː as in the singular, not the German diphthong"
+evidence = ["dictionary: importeur = ɪ m pʰ ɔ ʁ tʰ øː ʁ", "the plural keeps the vowel of the singular; the dictionary reads French -eur and -euse with øː in 183 entries"]
+
+[[correction]]
+word = "ingenieure"
+upstream = "ɪ ɲ ɟ ɛ n iː ɔʏ ʁ ə"
+phones = "ɪ ɲ ɟ ɛ n iː øː ʁ ə"
+plan = "ɪ n ɡ ɛ n iː ˈøː ʁ ə"
+reason = "French -eur: the vowel is øː as in the singular, not the German diphthong"
+evidence = ["dictionary: ingenieur = ɪ ɲ ɟ ɛ n iː øː ʁ", "the plural keeps the vowel of the singular; the dictionary reads French -eur and -euse with øː in 183 entries", "fallback model (shared phones): ɪ n j ɡ ɛ n iː øː ʁ ə"]
+
+[[correction]]
+word = "kommandeure"
+upstream = "kʰ ɔ m a n d ɔʏ ʁ ə"
+phones = "kʰ ɔ m a n d øː ʁ ə"
+plan = "k ɔ m a n d ˈøː ʁ ə"
+reason = "French -eur: the vowel is øː as in the singular, not the German diphthong"
+evidence = ["dictionary: kommandeur = kʰ ɔ m a n d øː ʁ", "the plural keeps the vowel of the singular; the dictionary reads French -eur and -euse with øː in 183 entries"]
+
+[[correction]]
+word = "kommandeuren"
+upstream = "kʰ ɔ m a n d ɔʏ ʁ ə n"
+phones = "kʰ ɔ m a n d øː ʁ ə n"
+plan = "k ɔ m a n d ˈøː ʁ ə n"
+reason = "French -eur: the vowel is øː as in the singular, not the German diphthong"
+evidence = ["dictionary: kommandeur = kʰ ɔ m a n d øː ʁ", "the plural keeps the vowel of the singular; the dictionary reads French -eur and -euse with øː in 183 entries"]
+
+[[correction]]
+word = "kontrolleure"
+upstream = "kʰ ɔ n t ʁ ɔ l ɔʏ ʁ ə"
+phones = "kʰ ɔ n t ʁ ɔ l øː ʁ ə"
+plan = "k ɔ n t ʁ ɔ l ˈøː ʁ ə"
+reason = "French -eur: the vowel is øː as in the singular, not the German diphthong"
+evidence = ["dictionary: kontrolleur = kʰ ɔ n t ʁ ɔ l øː ʁ", "the plural keeps the vowel of the singular; the dictionary reads French -eur and -euse with øː in 183 entries"]
+
+[[correction]]
+word = "provinzgouverneure"
+upstream = "p ʁ ɔ v ɪ n ts ɡ ʊ v ɛ ʁ n ɔʏ ʁ ə"
+phones = "p ʁ ɔ v ɪ n ts ɡ ʊ v ɛ ʁ n øː ʁ ə"
+plan = "p ʁ ˈɔ v ɪ n ts ɡ ʊ v ɛ ʁ n øː ʁ ə"
+reason = "French -eur: the vowel is øː as in the singular, not the German diphthong"
+evidence = ["dictionary: gouverneur = ɡ ʊ v ɛ ʁ n øː ʁ", "the plural keeps the vowel of the singular; the dictionary reads French -eur and -euse with øː in 183 entries"]
+
+[[correction]]
+word = "regisseure"
+upstream = "ʁ ɛ ɟ ɪ s ɔʏ ʁ ə"
+phones = "ʁ ɛ ɟ ɪ s øː ʁ ə"
+plan = "ʁ ɛ ɡ ɪ s ˈøː ʁ ə"
+reason = "French -eur: the vowel is øː as in the singular, not the German diphthong"
+evidence = ["dictionary: regisseur = ʁ ɛ ɟ ɪ s z øː ɐ", "the plural keeps the vowel of the singular; the dictionary reads French -eur and -euse with øː in 183 entries"]
+
+[[correction]]
+word = "regisseuren"
+upstream = "ʁ ɛ ɟ ɪ s ɔʏ ʁ ə n"
+phones = "ʁ ɛ ɟ ɪ s øː ʁ ə n"
+plan = "ʁ ɛ ɡ ɪ s ˈøː ʁ ə n"
+reason = "French -eur: the vowel is øː as in the singular, not the German diphthong"
+evidence = ["dictionary: regisseur = ʁ ɛ ɟ ɪ s z øː ɐ", "the plural keeps the vowel of the singular; the dictionary reads French -eur and -euse with øː in 183 entries"]
+
+[[correction]]
+word = "saboteure"
+upstream = "z a b ɔ tʰ ɔʏ ʁ ə"
+phones = "z a b ɔ tʰ øː ʁ ə"
+plan = "z a b ɔ t ˈøː ʁ ə"
+reason = "French -eur: the vowel is øː as in the singular, not the German diphthong"
+evidence = ["French -eur plural (Saboteur); the dictionary reads French -eur and -euse with øː in 183 entries, e.g. redakteuren = ʁ ɛ d a k tʰ øː ɐ n, spediteurs = ʃ p ɛ d ɪ tʰ øː ɐ s"]
+
+[[correction]]
+word = "sappeure"
+upstream = "z a pʰ ɔʏ ʁ ə"
+phones = "z a pʰ øː ʁ ə"
+plan = "z a p ˈøː ʁ ə"
+reason = "French -eur: the vowel is øː as in the singular, not the German diphthong"
+evidence = ["French -eur plural (Sappeur); the dictionary reads French -eur and -euse with øː in 183 entries, e.g. redakteuren = ʁ ɛ d a k tʰ øː ɐ n, spediteurs = ʃ p ɛ d ɪ tʰ øː ɐ s"]
+
+[[correction]]
+word = "toningenieure"
+upstream = "tʰ oː n ɪ ɲ ɟ ɛ n iː ɔʏ ʁ ə"
+phones = "tʰ oː n ɪ ɲ ɟ ɛ n iː øː ʁ ə"
+plan = "t ˈoː n ɪ n ɡ ɛ n iː øː ʁ ə"
+reason = "French -eur: the vowel is øː as in the singular, not the German diphthong"
+evidence = ["dictionary: toningenieur = tʰ oː n ɪ ɲ ɟ ɛ n iː øː ʁ", "the plural keeps the vowel of the singular; the dictionary reads French -eur and -euse with øː in 183 entries"]
+
+[[correction]]
+word = "vizegouverneure"
+upstream = "v iː ts ɛ ɡ ʊ v ɛ ʁ n ɔʏ ʁ ə"
+phones = "v iː ts ɛ ɡ ʊ v ɛ ʁ n øː ʁ ə"
+plan = "v ˈiː ts ɛ ɡ ʊ v ɛ ʁ n øː ʁ ə"
+reason = "French -eur: the vowel is øː as in the singular, not the German diphthong"
+evidence = ["dictionary: vizegouverneur = v iː ts ɛ ɡ ʊ v ɛ ʁ n øː ʁ", "the plural keeps the vowel of the singular; the dictionary reads French -eur and -euse with øː in 183 entries"]
+
+[[correction]]
+word = "vizegouverneurs"
+upstream = "v iː ts ɛ ɡ ʊ v ɛ ʁ n ɔʏ ʁ s"
+phones = "v iː ts ɛ ɡ ʊ v ɛ ʁ n øː ʁ s"
+plan = "v ˈiː ts ɛ ɡ ʊ v ɛ ʁ n øː ʁ s"
+reason = "French -eur: the vowel is øː as in the singular, not the German diphthong"
+evidence = ["dictionary: vizegouverneur = v iː ts ɛ ɡ ʊ v ɛ ʁ n øː ʁ", "the plural keeps the vowel of the singular; the dictionary reads French -eur and -euse with øː in 183 entries"]
+
+
+# Other French words read with the German diphthong
+
+[[correction]]
+word = "milieu"
+upstream = "m ɪ l iː ɔʏ"
+phones = "m ɪ l j øː"
+plan = "m ˈɪ l j øː"
+reason = "French eu is øː, not the German diphthong"
+evidence = ["French ieu; the dictionary writes it l j in milieus (m ɪ l j eː ʊ s) and øː in Friseur, Ingenieur, Monsieur"]
+
+[[correction]]
+word = "milieus"
+upstream = "m ɪ l j eː ʊ s"
+phones = "m ɪ l j øː s"
+plan = "m ˈɪ l j øː s"
+reason = "French eu is øː, not the German diphthong"
+evidence = ["same word as milieu; upstream reads e and u separately"]
+
+[[correction]]
+word = "arbeitermilieu"
+upstream = "a ʁ b aj tʰ ɐ m ɪ l iː ɔʏ"
+phones = "a ʁ b aj tʰ ɐ m ɪ l j øː"
+plan = "ˈa ʁ b aɪ t ɐ m ɪ l j øː"
+reason = "French eu is øː, not the German diphthong"
+evidence = ["same word as milieu"]
+
+[[correction]]
+word = "milieustudie"
+upstream = "m ɪ l iː ɔʏ ʃ t ʊ d iː"
+phones = "m ɪ l j øː ʃ t ʊ d iː"
+plan = "m ˈɪ l j øː ʃ t ʊ d iː"
+reason = "French eu is øː, not the German diphthong"
+evidence = ["same word as milieu; the rest of the entry is left as upstream wrote it"]
+
+[[correction]]
+word = "adieu"
+upstream = "a d iː ɔʏ"
+phones = "a d j øː"
+plan = "ˈa d j øː"
+reason = "French eu is øː, not the German diphthong"
+evidence = ["French ieu as in milieu"]
+
+[[correction]]
+word = "friteuse"
+upstream = "f ʁ ɪ ɔʏ z ə"
+phones = "f ʁ ɪ tʰ øː z ə"
+plan = "f ʁ ɪ t ˈøː z ə"
+reason = "French eu is øː, not the German diphthong"
+evidence = ["upstream has no phone for t (f ʁ ɪ ɔʏ z ə)", "dictionary: friseuse = f ʁ ɪ z øː z ə (French -euse)"]
+
+
+# A word boundary or a Latin ending read as the diphthong
+
+[[correction]]
+word = "chemieunternehmen"
+upstream = "ç ɛ m iː ɔʏ n tʰ ɐ n eː m ə n"
+phones = "ç ɛ m iː ʊ n tʰ ɐ n eː m ə n"
+plan = "ç ɛ m ˈiː ʊ n t ɐ n eː m ə n"
+reason = "e and u belong to different parts here; they are not the diphthong"
+evidence = ["dictionary: energieunternehmen = eː n ɛ ʁ ɟ iː ʊ n tʰ ɐ n eː m ə n, industrieunternehmen = ɪ n d ʊ s t ʁ iː ʊ n tʰ ɐ n eː m ə n", "Chemie plus Unternehmen"]
+
+[[correction]]
+word = "petroleumlampe"
+upstream = "pʰ eː t ʁ ɔ l ɔʏ m l a m pʰ ə"
+phones = "pʰ eː t ʁ ɔ l eː ʊ m l a m pʰ ə"
+plan = "p eː t ʁ ˈɔ l eː ʊ m l a m p ə"
+reason = "e and u belong to different parts here; they are not the diphthong"
+evidence = ["dictionary: petroleum = pʰ eː t ʁ ɔ l eː ʊ m", "Latin -eum as in Museum"]
+
+
+# The vowel of ä, ö or ü is missing, or the entry carries the phones of another word
+
+[[correction]]
+word = "abgewälzt"
+upstream = "a p ɡ ə v ts t"
+phones = "a p ɡ ə v ɛ l ts t"
+plan = "ˈa p ɡ ə v ɛ l ts t"
+reason = "upstream phones do not contain the vowel the spelling has"
+evidence = ["upstream has no phone for the vowel ä and for l", "dictionary: wälzt = v ɛ l ts t, abwälzen = a b v ɛ l ts ə n", "fallback model (shared phones): a p ɡ ə v ɛ l ts t"]
+
+[[correction]]
+word = "einschätzt"
+upstream = "aj n ʃ ts t"
+phones = "aj n ʃ ɛ ts t"
+plan = "ˈaɪ n ʃ ɛ ts t"
+reason = "upstream phones do not contain the vowel the spelling has"
+evidence = ["upstream has no phone for the vowel ä", "dictionary: schätzt = ʃ ɛ ts t, eingeschätzt = aj n ɡ ə ʃ ɛ ts t", "fallback model (shared phones): aɪ n ʃ ɛ ts t"]
+
+[[correction]]
+word = "unterschätzt"
+upstream = "ʊ n tʰ ɐ ʃ ts t"
+phones = "ʊ n tʰ ɐ ʃ ɛ ts t"
+plan = "ʊ n t ɐ ʃ ˈɛ ts t"
+reason = "upstream phones do not contain the vowel the spelling has"
+evidence = ["upstream has no phone for the vowel ä", "dictionary: schätzt = ʃ ɛ ts t, überschätzt = yː b ə ʁ ʃ ɛ ts t", "fallback model (shared phones): ʊ n t ɐ ʃ ɛ ts t"]
+
+[[correction]]
+word = "steinschmätzer"
+upstream = "ʃ t aj n ʃ m ts ɐ"
+phones = "ʃ t aj n ʃ m ɛ ts ɐ"
+plan = "ʃ t ˈaɪ n ʃ m ɛ ts ɐ"
+reason = "upstream phones do not contain the vowel the spelling has"
+evidence = ["upstream has no phone for the vowel ä", "fallback model (shared phones): ʃ t aɪ n ʃ m ɛ ts ɐ"]
+
+[[correction]]
+word = "ätzverfahren"
+upstream = "ts f ɛ ɐ f aː ʁ ə n"
+phones = "ɛ ts f ɛ ɐ f aː ʁ ə n"
+plan = "ˈɛ ts f ɛ ɐ f aː ʁ ə n"
+reason = "upstream phones do not contain the vowel the spelling has"
+evidence = ["upstream has no phone for the vowel ä", "dictionary: ätzen = ɛ ts ə n, verfahren = f ɛ ɐ f aː ʁ ə n", "fallback model (shared phones): ɛ ts f ɛ ɐ f aː ʁ ə n"]
+
+[[correction]]
+word = "gegenpäpste"
+upstream = "ɟ eː ɡ ə n p s t ə"
+phones = "ɟ eː ɡ ə n p ɛ p s t ə"
+plan = "ɡ ˈeː ɡ ə n p ɛ p s t ə"
+reason = "upstream phones do not contain the vowel the spelling has"
+evidence = ["upstream has no phone for the vowel ä and for the first p", "dictionary: päpste = p ɛ p s t ə"]
+
+[[correction]]
+word = "kurpfälzische"
+upstream = "kʰ uː ʁ pf ts ɪ ʃ ə"
+phones = "kʰ uː ʁ pf eː l ts ɪ ʃ ə"
+plan = "k ˈuː ʁ pf eː l ts ɪ ʃ ə"
+reason = "upstream phones do not contain the vowel the spelling has"
+evidence = ["upstream has no phone for the vowel ä and for l", "dictionary: pfälzische = pf eː l ts ɪ ʃ ə, kurpfälzer = kʰ uː ʁ pf eː l ts ɐ", "fallback model (shared phones): k uː ʁ pf eː l ts ɪ ʃ ə"]
+
+[[correction]]
+word = "kurpfälzischen"
+upstream = "kʰ uː ʁ pf ts ɪ ʃ ə n"
+phones = "kʰ uː ʁ pf eː l ts ɪ ʃ ə n"
+plan = "k ˈuː ʁ pf eː l ts ɪ ʃ ə n"
+reason = "upstream phones do not contain the vowel the spelling has"
+evidence = ["upstream has no phone for the vowel ä and for l", "dictionary: pfälzischen = pf eː l ts ɪ ʃ ə n, kurpfälzer = kʰ uː ʁ pf eː l ts ɐ", "fallback model (shared phones): k uː ʁ pf eː l ts ɪ ʃ ə n"]
+
+[[correction]]
+word = "kurpfälzischer"
+upstream = "kʰ uː ʁ pf ts ɪ ʃ ɐ"
+phones = "kʰ uː ʁ pf eː l ts ɪ ʃ ɐ"
+plan = "k ˈuː ʁ pf eː l ts ɪ ʃ ɐ"
+reason = "upstream phones do not contain the vowel the spelling has"
+evidence = ["upstream has no phone for the vowel ä and for l", "dictionary: pfälzische = pf eː l ts ɪ ʃ ə, kurpfälzer = kʰ uː ʁ pf eː l ts ɐ", "fallback model (shared phones): k uː ʁ pf eː l ts ɪ ʃ ɐ"]
+
+[[correction]]
+word = "oberpfälzer"
+upstream = "oː b ɐ pf ts ɐ"
+phones = "oː b ɐ pf eː l ts ɐ"
+plan = "ˈoː b ɐ pf eː l ts ɐ"
+reason = "upstream phones do not contain the vowel the spelling has"
+evidence = ["upstream has no phone for the vowel ä and for l", "dictionary: pfälzer = pf eː l ts ɐ"]
+
+[[correction]]
+word = "oberpfälzischen"
+upstream = "oː b ɐ pf ts ɪ ʃ ə n"
+phones = "oː b ɐ pf eː l ts ɪ ʃ ə n"
+plan = "ˈoː b ɐ pf eː l ts ɪ ʃ ə n"
+reason = "upstream phones do not contain the vowel the spelling has"
+evidence = ["upstream has no phone for the vowel ä and for l", "dictionary: pfälzischen = pf eː l ts ɪ ʃ ə n"]
+
+[[correction]]
+word = "porträts"
+upstream = "pʰ ɔ ɐ t ʁ s"
+phones = "pʰ ɔ ɐ t ʁ eː s"
+plan = "p ˈɔ ɐ t ʁ eː s"
+reason = "upstream phones do not contain the vowel the spelling has"
+evidence = ["upstream has no phone for the vowel ä", "dictionary: porträt = pʰ ɔ ɐ t ʁ eː", "fallback model (shared phones): p ɔ ʁ t ʁ eː t s"]
+
+[[correction]]
+word = "frauenporträts"
+upstream = "f ʁ aw ə n pʰ ɔ ʁ t ʁ s"
+phones = "f ʁ aw ə n pʰ ɔ ʁ t ʁ eː s"
+plan = "f ʁ ˈaʊ ə n p ɔ ʁ t ʁ eː s"
+reason = "upstream phones do not contain the vowel the spelling has"
+evidence = ["upstream has no phone for the vowel ä", "dictionary: porträt = pʰ ɔ ɐ t ʁ eː", "fallback model (shared phones): f ʁ aʊ ə n p ɔ ʁ t ʁ eː s"]
+
+[[correction]]
+word = "kinderporträts"
+upstream = "cʰ ɪ n d ɐ pʰ ɔ ʁ t ʁ s"
+phones = "cʰ ɪ n d ɐ pʰ ɔ ʁ t ʁ eː s"
+plan = "k ˈɪ n d ɐ p ɔ ʁ t ʁ eː s"
+reason = "upstream phones do not contain the vowel the spelling has"
+evidence = ["upstream has no phone for the vowel ä", "dictionary: porträt = pʰ ɔ ɐ t ʁ eː", "fallback model (shared phones): k ɪ n d ɐ p ɔ ʁ t ʁ eː s"]
+
+[[correction]]
+word = "selbstporträts"
+upstream = "z ɛ l p s t pʰ ɔ ʁ t ʁ s"
+phones = "z ɛ l p s t pʰ ɔ ʁ t ʁ eː s"
+plan = "z ˈɛ l p s t p ɔ ʁ t ʁ eː s"
+reason = "upstream phones do not contain the vowel the spelling has"
+evidence = ["upstream has no phone for the vowel ä", "dictionary: selbstporträt = z ɛ l p s t pʰ ɔ ɐ t ʁ eː"]
+
+[[correction]]
+word = "porträtbüsten"
+upstream = "pʰ ɔ ʁ t ʁ b yː s t ə n"
+phones = "pʰ ɔ ʁ t ʁ eː b yː s t ə n"
+plan = "p ˈɔ ʁ t ʁ eː b yː s t ə n"
+reason = "upstream phones do not contain the vowel the spelling has"
+evidence = ["upstream has no phone for the vowel ä", "dictionary: porträtfotograf = pʰ ɔ ʁ t ʁ eː f ɔ tʰ ɔ ɡ ʁ aː f, büsten = b yː s t ə n"]
+
+[[correction]]
+word = "porträtmaler"
+upstream = "pʰ ɔ ɐ t ʁ m aː l ɐ"
+phones = "pʰ ɔ ɐ t ʁ eː m aː l ɐ"
+plan = "p ˈɔ ɐ t ʁ eː m aː l ɐ"
+reason = "upstream phones do not contain the vowel the spelling has"
+evidence = ["upstream has no phone for the vowel ä", "dictionary: porträt = pʰ ɔ ɐ t ʁ eː, maler = m aː l ɐ"]
+
+[[correction]]
+word = "porträtmalerei"
+upstream = "pʰ ɔ ʁ t ʁ m aː l ə ʁ aj"
+phones = "pʰ ɔ ʁ t ʁ eː m aː l ə ʁ aj"
+plan = "p ˈɔ ʁ t ʁ eː m aː l ə ʁ aɪ"
+reason = "upstream phones do not contain the vowel the spelling has"
+evidence = ["upstream has no phone for the vowel ä", "dictionary: porträtfotograf = pʰ ɔ ʁ t ʁ eː f ɔ tʰ ɔ ɡ ʁ aː f, malerei = m aː l ə ʁ aj"]
+
+[[correction]]
+word = "porträtmalerin"
+upstream = "pʰ ɔ ʁ t ʁ m aː l ɐ ʁ ɪ n"
+phones = "pʰ ɔ ʁ t ʁ eː m aː l ɐ ʁ ɪ n"
+plan = "p ˈɔ ʁ t ʁ eː m aː l ɐ ʁ ɪ n"
+reason = "upstream phones do not contain the vowel the spelling has"
+evidence = ["upstream has no phone for the vowel ä", "dictionary: porträtfotograf = pʰ ɔ ʁ t ʁ eː f ɔ tʰ ɔ ɡ ʁ aː f"]
+
+[[correction]]
+word = "porträtmalers"
+upstream = "pʰ ɔ ʁ t ʁ m aː l ɐ s"
+phones = "pʰ ɔ ʁ t ʁ eː m aː l ɐ s"
+plan = "p ˈɔ ʁ t ʁ eː m aː l ɐ s"
+reason = "upstream phones do not contain the vowel the spelling has"
+evidence = ["upstream has no phone for the vowel ä", "dictionary: porträtfotograf = pʰ ɔ ʁ t ʁ eː f ɔ tʰ ɔ ɡ ʁ aː f"]
+
+[[correction]]
+word = "porträtmedaillon"
+upstream = "pʰ ɔ ʁ t ʁ p m ɛ d a l j ɔ ŋ"
+phones = "pʰ ɔ ʁ t ʁ eː m ɛ d a l j ɔ ŋ"
+plan = "p ˈɔ ʁ t ʁ eː m ɛ d a l j ɔ ŋ"
+reason = "upstream phones do not contain the vowel the spelling has"
+evidence = ["upstream has no phone for the vowel ä; upstream has a p instead", "dictionary: porträtfotograf = pʰ ɔ ʁ t ʁ eː f ɔ tʰ ɔ ɡ ʁ aː f, medaillon = m ɛ d a l j ɔ ŋ"]
+
+[[correction]]
+word = "dünndarm"
+upstream = "d uː ʃ f oː ɐ h a ŋ"
+phones = "d ʏ n d a ʁ m"
+plan = "d ˈʏ n d a ʁ m"
+reason = "upstream phones do not contain the vowel the spelling has"
+evidence = ["upstream carries the phones of another word (Duschvorhang: d uː ʃ f oː ɐ h a ŋ)", "dictionary: dünn = d ʏ n, dickdarm = d ɪ k d a ʁ m", "fallback model (shared phones): d ʏ n d a ʁ m"]
+
+[[correction]]
+word = "unüberbrückbare"
+upstream = "ʊ n z aː k b aː ʁ ə"
+phones = "ʊ n yː b ɐ b ʁ ʏ k b aː ʁ ə"
+plan = "ˈʊ n yː b ɐ b ʁ ʏ k b aː ʁ ə"
+reason = "upstream phones do not contain the vowel the spelling has"
+evidence = ["upstream carries the phones of another word (unsagbare: ʊ n z aː k b aː ʁ ə)", "dictionary: unüberwindbare = ʊ n yː b ɐ v ɪ n t b aː ʁ ə, überbrückt = yː b ɐ b ʁ ʏ k t", "fallback model (shared phones): ʊ n yː b ɐ b ʁ ʏ k b aː ʁ ə"]
+
+[[correction]]
+word = "parfümerie"
+upstream = "pʰ a f ʁ iː"
+phones = "pʰ a ʁ f yː m ə ʁ iː"
+plan = "p a ʁ f yː m ə ʁ ˈiː"
+reason = "upstream phones do not contain the vowel the spelling has"
+evidence = ["upstream has no phones for r, ü, m (pʰ a f ʁ iː)", "dictionary: parfüm = pʰ a ʁ f yː m (most probable variant)", "fallback model (shared phones): p a ʁ f yː m ə ʁ iː"]
+
+
+# ö read as ɔ in Diözese and its family
+
+[[correction]]
+word = "diözesanadministrator"
+upstream = "d iː ɔ ts eː z a n a t m ɪ n ɪ s t ʁ a tʰ oː ɐ"
+phones = "d iː øː ts eː z a n a t m ɪ n ɪ s t ʁ a tʰ oː ɐ"
+plan = "d iː øː ts eː z a n a t m ɪ n ɪ s t ʁ ˈa t oː ɐ"
+reason = "ö is øː as in Diözese; upstream reads ɔ"
+evidence = ["dictionary: diözese = d iː øː ts eː z ə (most probable variant)", "dictionary: diözie = d iː øː ts ɪ ə, diözisch = d iː øː ts ɪ ʃ"]
+
+[[correction]]
+word = "diözesanarchiv"
+upstream = "d iː ɔ ts eː z a n a ʁ ç iː f"
+phones = "d iː øː ts eː z a n a ʁ ç iː f"
+plan = "d ˈiː øː ts eː z a n a ʁ ç iː f"
+reason = "ö is øː as in Diözese; upstream reads ɔ"
+evidence = ["dictionary: diözese = d iː øː ts eː z ə (most probable variant)", "dictionary: diözie = d iː øː ts ɪ ə, diözisch = d iː øː ts ɪ ʃ"]
+
+[[correction]]
+word = "diözesanbaumeister"
+upstream = "d iː ɔ ts eː z a n b aw m aj s t ɐ"
+phones = "d iː øː ts eː z a n b aw m aj s t ɐ"
+plan = "d ˈiː øː ts eː z a n b aʊ m aɪ s t ɐ"
+reason = "ö is øː as in Diözese; upstream reads ɔ"
+evidence = ["dictionary: diözese = d iː øː ts eː z ə (most probable variant)", "dictionary: diözie = d iː øː ts ɪ ə, diözisch = d iː øː ts ɪ ʃ"]
+
+[[correction]]
+word = "diözesanbibliothek"
+upstream = "d iː ɔ ts eː z a n b ɪ b j ɔ tʰ eː k"
+phones = "d iː øː ts eː z a n b ɪ b j ɔ tʰ eː k"
+plan = "d ˈiː øː ts eː z a n b ɪ b j ɔ t eː k"
+reason = "ö is øː as in Diözese; upstream reads ɔ"
+evidence = ["dictionary: diözese = d iː øː ts eː z ə (most probable variant)", "dictionary: diözie = d iː øː ts ɪ ə, diözisch = d iː øː ts ɪ ʃ"]
+
+[[correction]]
+word = "diözesanbischof"
+upstream = "d iː ɔ ts eː z a n b ɪ ʃ oː f"
+phones = "d iː øː ts eː z a n b ɪ ʃ oː f"
+plan = "d ˈiː øː ts eː z a n b ɪ ʃ oː f"
+reason = "ö is øː as in Diözese; upstream reads ɔ"
+evidence = ["dictionary: diözese = d iː øː ts eː z ə (most probable variant)", "dictionary: diözie = d iː øː ts ɪ ə, diözisch = d iː øː ts ɪ ʃ"]
+
+[[correction]]
+word = "diözesanen"
+upstream = "d iː ɔ ts øː z aː n ə n"
+phones = "d iː øː ts eː z aː n ə n"
+plan = "d ˈiː øː ts eː z aː n ə n"
+reason = "ö is øː as in Diözese; upstream reads ɔ"
+evidence = ["dictionary: diözese = d iː øː ts eː z ə (most probable variant)", "dictionary: diözie = d iː øː ts ɪ ə, diözisch = d iː øː ts ɪ ʃ", "upstream has ɔ for ö and øː for the e after z (d iː ɔ ts øː z aː n ə n)"]
+
+[[correction]]
+word = "diözesanmuseum"
+upstream = "d iː ɔ ts øː z a m ʊ z eː ʊ m"
+phones = "d iː øː ts eː z a n m ʊ z eː ʊ m"
+plan = "d ˈiː øː ts eː z a n m ʊ z eː ʊ m"
+reason = "ö is øː as in Diözese; upstream reads ɔ"
+evidence = ["dictionary: diözese = d iː øː ts eː z ə (most probable variant)", "dictionary: diözie = d iː øː ts ɪ ə, diözisch = d iː øː ts ɪ ʃ", "upstream has ɔ for ö, øː for the e after z and no phone for n", "dictionary: diözesanarchiv = d iː ɔ ts eː z a n a ʁ ç iː f, museum = m ʊ z eː ʊ m"]
+
+[[correction]]
+word = "diözesansynode"
+upstream = "d iː ɔ ts øː z ɛ n z ʏ n oː d ə"
+phones = "d iː øː ts eː z a n z ʏ n oː d ə"
+plan = "d ˈiː øː ts eː z a n z ʏ n oː d ə"
+reason = "ö is øː as in Diözese; upstream reads ɔ"
+evidence = ["dictionary: diözese = d iː øː ts eː z ə (most probable variant)", "dictionary: diözie = d iː øː ts ɪ ə, diözisch = d iː øː ts ɪ ʃ", "upstream has ɔ for ö, øː for the e after z and ɛ for a", "dictionary: diözesanarchiv = d iː ɔ ts eː z a n a ʁ ç iː f, synode = z ʏ n oː d ə"]
+
+[[correction]]
+word = "diözesen"
+upstream = "d iː ɔ ts eː z ə n"
+phones = "d iː øː ts eː z ə n"
+plan = "d ˈiː øː ts eː z ə n"
+reason = "ö is øː as in Diözese; upstream reads ɔ"
+evidence = ["dictionary: diözese = d iː øː ts eː z ə (most probable variant)", "dictionary: diözie = d iː øː ts ɪ ə, diözisch = d iː øː ts ɪ ʃ"]
+
+[[correction]]
+word = "erzdiözese"
+upstream = "ɛ ɐ ts d iː ɔ ts eː z ə"
+phones = "ɛ ɐ ts d iː øː ts eː z ə"
+plan = "ɛ ɐ ts d ˈiː øː ts eː z ə"
+reason = "ö is øː as in Diözese; upstream reads ɔ"
+evidence = ["dictionary: diözese = d iː øː ts eː z ə (most probable variant)", "dictionary: diözie = d iː øː ts ɪ ə, diözisch = d iː øː ts ɪ ʃ"]
+
+[[correction]]
+word = "suffragandiözese"
+upstream = "z ʊ f ʁ a ɡ a n d iː ɔ ts eː z ə"
+phones = "z ʊ f ʁ a ɡ a n d iː øː ts eː z ə"
+plan = "z ˈʊ f ʁ a ɡ a n d iː øː ts eː z ə"
+reason = "ö is øː as in Diözese; upstream reads ɔ"
+evidence = ["dictionary: diözese = d iː øː ts eː z ə (most probable variant)", "dictionary: diözie = d iː øː ts ɪ ə, diözisch = d iː øː ts ɪ ʃ"]
+
+
+# Long vowel before a double consonant (pp; ss in the forms of küssen)
+
+[[correction]]
+word = "häppchen"
+upstream = "h eː p ç ə n"
+phones = "h ɛ p ç ə n"
+plan = "h ˈɛ p ç ə n"
+reason = "the vowel is short before a double consonant"
+evidence = ["pp after the vowel", "dictionary: happen = h a pʰ ə n"]
+
+[[correction]]
+word = "ohrläppchen"
+upstream = "oː ɐ l eː p ç ə n"
+phones = "oː ɐ l ɛ p ç ə n"
+plan = "ˈoː ɐ l ɛ p ç ə n"
+reason = "the vowel is short before a double consonant"
+evidence = ["pp after the vowel", "dictionary: lappen = l a pʰ ə n"]
+
+[[correction]]
+word = "küss"
+upstream = "cʰ yː s"
+phones = "cʰ ʏ s"
+plan = "k ˈʏ s"
+reason = "the vowel is short before a double consonant"
+evidence = ["dictionary: küsse = cʰ ʏ s ə, küssen = cʰ ʏ s ə n, kuss = kʰ ʊ s", "the stem has a short vowel in every other form"]
+
+[[correction]]
+word = "küsst"
+upstream = "cʰ yː s t"
+phones = "cʰ ʏ s t"
+plan = "k ˈʏ s t"
+reason = "the vowel is short before a double consonant"
+evidence = ["dictionary: küsse = cʰ ʏ s ə, küssen = cʰ ʏ s ə n, kuss = kʰ ʊ s", "fallback model (shared phones): k ʏ s t"]
+
+[[correction]]
+word = "küsste"
+upstream = "cʰ yː s t ə"
+phones = "cʰ ʏ s t ə"
+plan = "k ˈʏ s t ə"
+reason = "the vowel is short before a double consonant"
+evidence = ["dictionary: küsse = cʰ ʏ s ə, küssen = cʰ ʏ s ə n, kuss = kʰ ʊ s", "fallback model (shared phones): k ʏ s t ə"]
+
+
+# Words that are not in the dictionary and that the fallback model reads wrongly
+
+[[correction]]
+word = "linoleum"
+phones = "l ɪ n oː l eː ʊ m"
+plan = "l ˈɪ n oː l eː ʊ m"
+reason = "added: the fallback model reads the Latin ending -eum as the German diphthong"
+evidence = ["fallback model (shared phones): l ɪ n oː l ɔɪ m", "dictionary: petroleum = pʰ eː t ʁ ɔ l eː ʊ m, mausoleum = m aw z ɔ l eː ʊ m, museum = m ʊ z eː ʊ m"]
+
+[[correction]]
+word = "chemieunterricht"
+phones = "ç ɛ m iː ʊ n tʰ ɐ ʁ ɪ ç t"
+plan = "ç ɛ m ˈiː ʊ n t ɐ ʁ ɪ ç t"
+reason = "added: the fallback model reads the boundary between Chemie and Unterricht as the diphthong"
+evidence = ["fallback model (shared phones): ç ɛ m iː ɔɪ n t ɐ ʁ ɪ ç t", "dictionary: biologieunterricht = b ɪ ɔ l ɔ ɟ iː ʊ n tʰ ɐ ʁ ɪ ç t"]
+
+[[correction]]
+word = "monteure"
+phones = "m oː n tʰ øː ʁ ə"
+plan = "m oː n t ˈøː ʁ ə"
+reason = "added: the fallback model reads French -eur with the German diphthong"
+evidence = ["fallback model (shared phones): m oː n t ɔɪ ʁ ə", "dictionary: monteur = m oː n tʰ øː ɐ, windkraftmonteuren = v ɪ n t k ʁ a f t m oː n tʰ øː ɐ n"]
+
+
+# Vowel length or initial consonant of a frequent word (owner listening and homograph audit, phony-6dcn follow-up)
+
+[[correction]]
+word = "lache"
+upstream = "l aː x ə"
+phones = "l a x ə"
+plan = "l ˈa x ə"
+reason = "short a: the verb lachen (ich lache); upstream's most probable reading is the noun Lache (puddle), which lower-casing merges with the verb"
+evidence = ["dictionary: second upstream variant of the same word, l a x ə (probability 0.25 against 0.99)", "dictionary: lach = l a x, lacht = l a x t, lachte = l a x tʰ ə, gelacht = ɡ ə l a x t"]
+
+[[correction]]
+word = "lachen"
+upstream = "l aː x ə n"
+phones = "l a x ə n"
+plan = "l ˈa x ə n"
+reason = "short a: the verb lachen and the nominalised das Lachen; upstream's most probable reading is the plural of the noun Lache (puddle)"
+evidence = ["dictionary: third upstream variant of the same word, l a x ə n (probability 0.96 against 0.99)", "dictionary: lach = l a x, lacht = l a x t, lachend = l a x ə n t, gelacht = ɡ ə l a x t"]
+
+[[correction]]
+word = "lachende"
+upstream = "l aː x ə n d ə"
+phones = "l a x ə n d ə"
+plan = "l ˈa x ə n d ə"
+reason = "short a: participle of the verb lachen"
+evidence = ["dictionary: lachend = l a x ə n t, lacht = l a x t", "corrected entry: lachen = l a x ə n"]
+
+[[correction]]
+word = "lachender"
+upstream = "l aː x ə n d ɐ"
+phones = "l a x ə n d ɐ"
+plan = "l ˈa x ə n d ɐ"
+reason = "short a: participle of the verb lachen"
+evidence = ["dictionary: lachend = l a x ə n t, lacht = l a x t", "corrected entry: lachen = l a x ə n"]
+
+[[correction]]
+word = "lachfalten"
+upstream = "l aː x f a l tʰ n̩"
+phones = "l a x f a l tʰ n̩"
+plan = "l ˈa x f a l t n̩"
+reason = "short a: Lach- is the stem of the verb lachen, as in the other Lach- compounds"
+evidence = ["dictionary: lachgas = l a x ɡ aː s, lachnummer = l a x n ʊ m ɐ, lach = l a x"]
+
+[[correction]]
+word = "sass"
+upstream = "z a s"
+phones = "z aː s"
+plan = "z ˈaː s"
+reason = "long a: the key is saß (past of sitzen), written ss in the dictionary; no German word sass has a short vowel"
+evidence = ["dictionary: second upstream variant of the same word, z aː s", "dictionary: spass = ʃ p aː s, frass = f ʁ aː s, mass = m aː s (ß after a long vowel)"]
+
+[[correction]]
+word = "sassen"
+upstream = "z a s ə n"
+phones = "z aː s ə n"
+plan = "z ˈaː s ə n"
+reason = "long a: the key is saßen (past of sitzen), written ss in the dictionary"
+evidence = ["corrected entry: sass = z aː s", "dictionary: spass = ʃ p aː s, frass = f ʁ aː s"]
+
+[[correction]]
+word = "besass"
+upstream = "b ə z a s"
+phones = "b ə z aː s"
+plan = "b ə z ˈaː s"
+reason = "long a: the key is besaß (past of besitzen), written ss in the dictionary"
+evidence = ["corrected entry: sass = z aː s", "dictionary: spass = ʃ p aː s, frass = f ʁ aː s"]
+
+[[correction]]
+word = "besassen"
+upstream = "b ə z a s n̩"
+phones = "b ə z aː s n̩"
+plan = "b ə z ˈaː s n̩"
+reason = "long a: the key is besaßen (past of besitzen), written ss in the dictionary"
+evidence = ["corrected entry: sass = z aː s", "dictionary: spass = ʃ p aː s, frass = f ʁ aː s"]
+
+[[correction]]
+word = "vergass"
+upstream = "f ɛ ɐ ɡ a s"
+phones = "f ɛ ɐ ɡ aː s"
+plan = "f ɛ ɐ ɡ ˈaː s"
+reason = "long a: the key is vergaß (past of vergessen), written ss in the dictionary"
+evidence = ["corrected entry: sass = z aː s", "dictionary: frass = f ʁ aː s, spass = ʃ p aː s"]
+
+[[correction]]
+word = "vergassen"
+upstream = "f ɛ ɐ ɡ a s ə n"
+phones = "f ɛ ɐ ɡ aː s ə n"
+plan = "f ɛ ɐ ɡ ˈaː s ə n"
+reason = "long a: the key is vergaßen (past of vergessen), written ss in the dictionary"
+evidence = ["corrected entry: sass = z aː s", "dictionary: frass = f ʁ aː s, spass = ʃ p aː s"]
+
+[[correction]]
+word = "china"
+upstream = "ʃ iː n a"
+phones = "ç iː n a"
+plan = "ç ˈiː n a"
+reason = "standard ç for initial ch before i; upstream's most probable reading has ʃ"
+evidence = ["dictionary: second upstream variant of the same word, ç iː n a (probability 0.84 against 0.99)", "dictionary: chinesen = ç ɪ n eː z ə n, chinesisch = ç ɪ n eː z ɪ ʃ"]
+
+[[correction]]
+word = "chinese"
+upstream = "ʃ ɪ n eː z ə"
+phones = "ç ɪ n eː z ə"
+plan = "ç ˈɪ n eː z ə"
+reason = "standard ç for initial ch before i, as in the other forms of the word"
+evidence = ["dictionary: chinesen = ç ɪ n eː z ə n, chinesische = ç ɪ n eː z ɪ ʃ ə"]
+
+[[correction]]
+word = "chemie"
+upstream = "ʃ ɛ m iː"
+phones = "ç ɛ m iː"
+plan = "ç ɛ m ˈiː"
+reason = "standard ç for initial ch before e; upstream's most probable reading has ʃ"
+evidence = ["dictionary: second upstream variant of the same word, ç ɛ m iː (probability 0.74 against 0.99)", "dictionary: chemiker = ç eː m ɪ kʰ ɐ, chemische = ç eː m ɪ ʃ ə, chemiefabrik = ç ɛ m iː f a b ʁ iː k"]
+
+[[correction]]
+word = "chemisch"
+upstream = "ʃ eː m ɪ ʃ"
+phones = "ç eː m ɪ ʃ"
+plan = "ç ˈeː m ɪ ʃ"
+reason = "standard ç for initial ch before e, as in the other forms of the word"
+evidence = ["dictionary: chemische = ç eː m ɪ ʃ ə, chemiker = ç eː m ɪ kʰ ɐ"]
+
+
+# weg/Weg and be-inhalten (owner decisions of 2026-11-26, phony-mnvq). The case of the bare word weg/Weg and the
+# verb forms wegge-/wegzu- are rules in both engines (german_readings), not entries.
+
+[[correction]]
+word = "wegbegleiter"
+upstream = "v ɛ k b ə ɡ l aj tʰ ɐ"
+phones = "v eː k b ə ɡ l aj tʰ ɐ"
+plan = "v ˈeː k b ə ɡ l aɪ t ɐ"
+reason = "Weg- is the noun Weg (long e) here, not the adverb weg"
+evidence = ["dictionary: weg = v eː k, weges = v eː ɡ ə s, wegzeichen = v eː k ts aj ç ə n, wegbereiter = v eː k b ə ʁ aj tʰ ɐ"]
+
+[[correction]]
+word = "wegesrand"
+upstream = "v ɛ kʰ ə s ʁ a n t"
+phones = "v eː ɡ ə s ʁ a n t"
+plan = "v ˈeː ɡ ə s ʁ a n t"
+reason = "Weg- is the noun Weg (long e) here, not the adverb weg; Weges- has ɡ as in weges"
+evidence = ["dictionary: weg = v eː k, weges = v eː ɡ ə s, wegzeichen = v eː k ts aj ç ə n, wegbereiter = v eː k b ə ʁ aj tʰ ɐ", "dictionary: rand = ʁ a n t"]
+
+[[correction]]
+word = "wegführung"
+upstream = "v ɛ k f yː ʁ ʊ ŋ"
+phones = "v eː k f yː ʁ ʊ ŋ"
+plan = "v ˈeː k f yː ʁ ʊ ŋ"
+reason = "Weg- is the noun Weg (long e) here, not the adverb weg"
+evidence = ["dictionary: weg = v eː k, weges = v eː ɡ ə s, wegzeichen = v eː k ts aj ç ə n, wegbereiter = v eː k b ə ʁ aj tʰ ɐ"]
+
+[[correction]]
+word = "wegkreuzung"
+upstream = "v ɛ k ʁ ɔʏ ts ʊ ŋ"
+phones = "v eː k ʁ ɔʏ ts ʊ ŋ"
+plan = "v ˈeː k ʁ ɔɪ ts ʊ ŋ"
+reason = "Weg- is the noun Weg (long e) here, not the adverb weg"
+evidence = ["dictionary: weg = v eː k, weges = v eː ɡ ə s, wegzeichen = v eː k ts aj ç ə n, wegbereiter = v eː k b ə ʁ aj tʰ ɐ"]
+
+[[correction]]
+word = "weglänge"
+upstream = "v ɛ k l ɛ ŋ ə"
+phones = "v eː k l ɛ ŋ ə"
+plan = "v ˈeː k l ɛ ŋ ə"
+reason = "Weg- is the noun Weg (long e) here, not the adverb weg"
+evidence = ["dictionary: weg = v eː k, weges = v eː ɡ ə s, wegzeichen = v eː k ts aj ç ə n, wegbereiter = v eː k b ə ʁ aj tʰ ɐ"]
+
+[[correction]]
+word = "wegrändern"
+upstream = "v ɛ k ʁ ɛ n d ɐ n"
+phones = "v eː k ʁ ɛ n d ɐ n"
+plan = "v ˈeː k ʁ ɛ n d ɐ n"
+reason = "Weg- is the noun Weg (long e) here, not the adverb weg"
+evidence = ["dictionary: weg = v eː k, weges = v eː ɡ ə s, wegzeichen = v eː k ts aj ç ə n, wegbereiter = v eː k b ə ʁ aj tʰ ɐ"]
+
+[[correction]]
+word = "wegstrecke"
+upstream = "v ɛ k ʃ t ʁ ɛ kʰ ə"
+phones = "v eː k ʃ t ʁ ɛ kʰ ə"
+plan = "v ˈeː k ʃ t ʁ ɛ k ə"
+reason = "Weg- is the noun Weg (long e) here, not the adverb weg"
+evidence = ["dictionary: weg = v eː k, weges = v eː ɡ ə s, wegzeichen = v eː k ts aj ç ə n, wegbereiter = v eː k b ə ʁ aj tʰ ɐ"]
+
+[[correction]]
+word = "wegsuche"
+upstream = "v ɛ k z uː x ə"
+phones = "v eː k z uː x ə"
+plan = "v ˈeː k z uː x ə"
+reason = "Weg- is the noun Weg (long e) here, not the adverb weg"
+evidence = ["dictionary: weg = v eː k, weges = v eː ɡ ə s, wegzeichen = v eː k ts aj ç ə n, wegbereiter = v eː k b ə ʁ aj tʰ ɐ"]
+
+[[correction]]
+word = "wegweiser"
+upstream = "v ɛ k v aj z ɐ"
+phones = "v eː k v aj z ɐ"
+plan = "v ˈeː k v aɪ z ɐ"
+reason = "Weg- is the noun Weg (long e) here, not the adverb weg"
+evidence = ["dictionary: weg = v eː k, weges = v eː ɡ ə s, wegzeichen = v eː k ts aj ç ə n, wegbereiter = v eː k b ə ʁ aj tʰ ɐ"]
+
+[[correction]]
+word = "wegweisend"
+upstream = "v ɛ k v aj z ə n t"
+phones = "v eː k v aj z ə n t"
+plan = "v ˈeː k v aɪ z ə n t"
+reason = "Weg- is the noun Weg (long e) here, not the adverb weg (from Wegweiser)"
+evidence = ["dictionary: weg = v eː k, weges = v eː ɡ ə s, wegzeichen = v eː k ts aj ç ə n, wegbereiter = v eː k b ə ʁ aj tʰ ɐ"]
+
+[[correction]]
+word = "wegweisende"
+upstream = "v ɛ k v aj z ə n d ə"
+phones = "v eː k v aj z ə n d ə"
+plan = "v ˈeː k v aɪ z ə n d ə"
+reason = "Weg- is the noun Weg (long e) here, not the adverb weg (from Wegweiser)"
+evidence = ["dictionary: weg = v eː k, weges = v eː ɡ ə s, wegzeichen = v eː k ts aj ç ə n, wegbereiter = v eː k b ə ʁ aj tʰ ɐ"]
+
+[[correction]]
+word = "wegweisenden"
+upstream = "v ɛ k v aj z ə n d ə n"
+phones = "v eː k v aj z ə n d ə n"
+plan = "v ˈeː k v aɪ z ə n d ə n"
+reason = "Weg- is the noun Weg (long e) here, not the adverb weg (from Wegweiser)"
+evidence = ["dictionary: weg = v eː k, weges = v eː ɡ ə s, wegzeichen = v eː k ts aj ç ə n, wegbereiter = v eː k b ə ʁ aj tʰ ɐ"]
+
+[[correction]]
+word = "wegweisender"
+upstream = "v ɛ k v aj z ə n d ɐ"
+phones = "v eː k v aj z ə n d ɐ"
+plan = "v ˈeː k v aɪ z ə n d ɐ"
+reason = "Weg- is the noun Weg (long e) here, not the adverb weg (from Wegweiser)"
+evidence = ["dictionary: weg = v eː k, weges = v eː ɡ ə s, wegzeichen = v eː k ts aj ç ə n, wegbereiter = v eː k b ə ʁ aj tʰ ɐ"]
+
+[[correction]]
+word = "unterwegs"
+upstream = "ʊ n tʰ ɐ v eː k s"
+phones = "ʊ n tʰ ɐ v ɛ k s"
+plan = "ʊ n t ɐ v ˈɛ k s"
+reason = "adverb: weg is read short as in hinweg and vorweg (owner decision 2026-11-26, phony-mnvq)"
+evidence = ["dictionary: hinweg = ç ɪ n v ɛ k, vorweg = f oː ɐ v ɛ k; weg (second upstream variant) = v ɛ k"]
+
+[[correction]]
+word = "unterwegsstationen"
+upstream = "ʊ n tʰ ɐ v eː k s ʃ t a t s ɪ oː n ə n"
+phones = "ʊ n tʰ ɐ v ɛ k s ʃ t a t s ɪ oː n ə n"
+plan = "ʊ n t ɐ v ˈɛ k s ʃ t a t s ɪ oː n ə n"
+reason = "adverb: weg is read short as in hinweg and vorweg (owner decision 2026-11-26, phony-mnvq) (unterwegs plus Stationen)"
+evidence = ["dictionary: hinweg = ç ɪ n v ɛ k, vorweg = f oː ɐ v ɛ k; weg (second upstream variant) = v ɛ k"]
+
+[[correction]]
+word = "durchweg"
+upstream = "d ʊ ɐ ç v eː k"
+phones = "d ʊ ɐ ç v ɛ k"
+plan = "d ˈʊ ɐ ç v ɛ k"
+reason = "adverb: weg is read short as in hinweg and vorweg (owner decision 2026-11-26, phony-mnvq)"
+evidence = ["dictionary: hinweg = ç ɪ n v ɛ k, vorweg = f oː ɐ v ɛ k; weg (second upstream variant) = v ɛ k"]
+
+[[correction]]
+word = "durchwegs"
+upstream = "d ʊ ʁ ç v eː k s"
+phones = "d ʊ ʁ ç v ɛ k s"
+plan = "d ˈʊ ʁ ç v ɛ k s"
+reason = "adverb: weg is read short as in hinweg and vorweg (owner decision 2026-11-26, phony-mnvq)"
+evidence = ["dictionary: hinweg = ç ɪ n v ɛ k, vorweg = f oː ɐ v ɛ k; weg (second upstream variant) = v ɛ k"]
+
+[[correction]]
+word = "schlichtweg"
+upstream = "ʃ l ɪ ç t v eː k"
+phones = "ʃ l ɪ ç t v ɛ k"
+plan = "ʃ l ˈɪ ç t v ɛ k"
+reason = "adverb: weg is read short as in hinweg and vorweg (owner decision 2026-11-26, phony-mnvq)"
+evidence = ["dictionary: hinweg = ç ɪ n v ɛ k, vorweg = f oː ɐ v ɛ k; weg (second upstream variant) = v ɛ k"]
+
+[[correction]]
+word = "beinhalte"
+upstream = "b aj n h a l tʰ ə"
+phones = "b ə ɪ n h a l tʰ ə"
+plan = "b ə ˈɪ n h a l t ə"
+reason = "be-inhalten (be- plus Inhalt), not Bein-halten; upstream has no phone for the i of in"
+evidence = ["dictionary: inhalt = ɪ n h a l t, inhalten = ɪ n h a l tʰ ə n, beurteilen = b ə ʊ ʁ tʰ aj l n̩ (be- written b ə)"]
+
+[[correction]]
+word = "beinhalten"
+upstream = "b aj n h a l tʰ n̩"
+phones = "b ə ɪ n h a l tʰ n̩"
+plan = "b ə ˈɪ n h a l t n̩"
+reason = "be-inhalten (be- plus Inhalt), not Bein-halten; upstream has no phone for the i of in"
+evidence = ["dictionary: inhalt = ɪ n h a l t, inhalten = ɪ n h a l tʰ ə n, beurteilen = b ə ʊ ʁ tʰ aj l n̩ (be- written b ə)"]
+
+[[correction]]
+word = "beinhaltet"
+upstream = "b aj n h a l tʰ ə t"
+phones = "b ə ɪ n h a l tʰ ə t"
+plan = "b ə ˈɪ n h a l t ə t"
+reason = "be-inhalten (be- plus Inhalt), not Bein-halten; upstream has no phone for the i of in"
+evidence = ["dictionary: inhalt = ɪ n h a l t, inhalten = ɪ n h a l tʰ ə n, beurteilen = b ə ʊ ʁ tʰ aj l n̩ (be- written b ə)"]
+
+[[correction]]
+word = "beinhaltete"
+upstream = "b aj n h a l tʰ ə tʰ ə"
+phones = "b ə ɪ n h a l tʰ ə tʰ ə"
+plan = "b ə ˈɪ n h a l t ə t ə"
+reason = "be-inhalten (be- plus Inhalt), not Bein-halten; upstream has no phone for the i of in"
+evidence = ["dictionary: inhalt = ɪ n h a l t, inhalten = ɪ n h a l tʰ ə n, beurteilen = b ə ʊ ʁ tʰ aj l n̩ (be- written b ə)"]
+
+[[correction]]
+word = "beinhalteten"
+upstream = "b aj n h a l tʰ ə tʰ ə n"
+phones = "b ə ɪ n h a l tʰ ə tʰ ə n"
+plan = "b ə ˈɪ n h a l t ə t ə n"
+reason = "be-inhalten (be- plus Inhalt), not Bein-halten; upstream has no phone for the i of in"
+evidence = ["dictionary: inhalt = ɪ n h a l t, inhalten = ɪ n h a l tʰ ə n, beurteilen = b ə ʊ ʁ tʰ aj l n̩ (be- written b ə)"]
+
+[[correction]]
+word = "wegbeschreibung"
+phones = "v eː k b ə ʃ ʁ aj b ʊ ŋ"
+plan = "v ˈeː k b ə ʃ ʁ aɪ b ʊ ŋ"
+reason = "added: the fallback model reads the noun Weg- short"
+evidence = ["fallback model (shared phones): v ɛ k b ə ʃ ʁ aɪ b ʊ ŋ", "dictionary: beschreibung = b ə ʃ ʁ aj b ʊ ŋ, weg = v eː k"]
+
+[[correction]]
+word = "wegbeschreibungen"
+phones = "v eː k b ə ʃ ʁ aj b ʊ ŋ ə n"
+plan = "v ˈeː k b ə ʃ ʁ aɪ b ʊ ŋ ə n"
+reason = "added: the fallback model reads the noun Weg- short"
+evidence = ["fallback model (shared phones): v ɛ k b ə ʃ ʁ aɪ b ʊ ŋ ə n", "dictionary: beschreibungen = b ə ʃ ʁ aj b ʊ ŋ ə n, weg = v eː k"]
+
+[[correction]]
+word = "wegmarkierung"
+phones = "v eː k m a ʁ cʰ iː ʁ ʊ ŋ"
+plan = "v ˈeː k m a ʁ k iː ʁ ʊ ŋ"
+reason = "added: the fallback model reads the noun Weg- short"
+evidence = ["fallback model (shared phones): v ɛ k m aː ɐ k iː ʁ ʊ ŋ", "dictionary: markierung = m a ʁ cʰ iː ʁ ʊ ŋ, weg = v eː k"]
+
+[[correction]]
+word = "wegmarkierungen"
+phones = "v eː k m a ʁ cʰ iː ʁ ʊ ŋ ə n"
+plan = "v ˈeː k m a ʁ k iː ʁ ʊ ŋ ə n"
+reason = "added: the fallback model reads the noun Weg- short"
+evidence = ["fallback model (shared phones): v ɛ k m aː ɐ k iː ʁ ʊ ŋ ə n", "dictionary: markierungen = m a ʁ cʰ iː ʁ ʊ ŋ ə n, weg = v eː k"]
+
+[[correction]]
+word = "wegrand"
+phones = "v eː k ʁ a n t"
+plan = "v ˈeː k ʁ a n t"
+reason = "added: the fallback model reads the noun Weg- short"
+evidence = ["fallback model (shared phones): v ɛ k ʁ a n t", "dictionary: rand = ʁ a n t, weg = v eː k"]
+
+[[correction]]
+word = "wegdrehen"
+phones = "v ɛ k d ʁ eː n̩"
+plan = "v ˈɛ k d ʁ eː n̩"
+reason = "added: the fallback model reads the verb prefix weg- long"
+evidence = ["fallback model (shared phones): v eː k d ʁ eː ə n", "dictionary: drehen = d ʁ eː n̩, wegnehmen = v ɛ k n eː m ə n"]
+
+[[correction]]
+word = "wegziehe"
+phones = "v ɛ k ts iː ə"
+plan = "v ˈɛ k ts iː ə"
+reason = "added: the fallback model reads the verb prefix weg- long"
+evidence = ["fallback model (shared phones): v eː k ts iː ə", "dictionary: wegnehmen = v ɛ k n eː m ə n, ziehen = ts iː ə n (second variant)"]
+
+
+# The stressed vowel is written as ə, so no stress rule or entry can put the stress on it (phony-mnvq round 5,
+# 2026-11-27). Kamel and Venedig also get lexical stress entries in german-readings.json; Hortensie and Interessent
+# are then stressed by the -ie and -ent rules of suffix_stress.
+
+[[correction]]
+word = "kamel"
+upstream = "kʰ a m ə l"
+phones = "kʰ a m eː l"
+plan = "k a m ˈeː l"
+reason = "the stressed vowel of Kamel is long e (ka-MEL); upstream writes it as ə"
+evidence = ["dictionary: kamelen = kʰ a m eː l n̩", "de.wiktionary.org (Aussprache, 2026-11-27): Kamel kaˈmeːl"]
+
+[[correction]]
+word = "kamele"
+upstream = "kʰ a m ə l"
+phones = "kʰ a m eː l ə"
+plan = "k a m ˈeː l ə"
+reason = "plural Kamele (ka-ME-le): long e and the final ə; upstream has the phones of a reduced Kamel"
+evidence = ["dictionary: kamelen = kʰ a m eː l n̩", "de.wiktionary.org (Aussprache, 2026-11-27): Kamele kaˈmeːlə"]
+
+[[correction]]
+word = "venedig"
+upstream = "v ɛ n ə d ɪ k"
+phones = "v ɛ n eː d ɪ ç"
+plan = "v ɛ n ˈeː d ɪ ç"
+reason = "the stressed vowel of Venedig is long e (ve-NE-dig); upstream writes it as ə. Final -ig as ç like venedigs"
+evidence = ["dictionary: venedigs = v ɛ n ə d ɪ ç s", "de.wiktionary.org (Aussprache, 2026-11-27): Venedig veˈneːdɪç"]
+
+[[correction]]
+word = "venedigs"
+upstream = "v ɛ n ə d ɪ ç s"
+phones = "v ɛ n eː d ɪ ç s"
+plan = "v ɛ n ˈeː d ɪ ç s"
+reason = "as venedig: the stressed vowel is long e"
+evidence = ["de.wiktionary.org (Aussprache, 2026-11-27): Venedig veˈneːdɪç"]
+
+[[correction]]
+word = "interessent"
+upstream = "ɪ n tʰ ə ʁ ɛ s ə n t"
+phones = "ɪ n tʰ ə ʁ ɛ s ɛ n t"
+plan = "ɪ n t ə ʁ ɛ s ˈɛ n t"
+reason = "the stressed ending -ent is a full ɛ (in-te-res-SENT); upstream writes it as ə"
+evidence = ["dictionary: second variant of interessant = ɪ n tʰ ə ʁ ɛ s a n t (the full vowel of the stressed ending), student = ʃ t ʊ d ɛ n t", "de.wiktionary.org (Aussprache, 2026-11-27): Interessent ɪntəʁɛˈsɛnt"]
+
+[[correction]]
+word = "interessenten"
+upstream = "ɪ n tʰ ə ʁ ɛ s ə n tʰ ə n"
+phones = "ɪ n tʰ ə ʁ ɛ s ɛ n tʰ ə n"
+plan = "ɪ n t ə ʁ ɛ s ˈɛ n t ə n"
+reason = "as interessent: the stressed -ent is a full ɛ"
+evidence = ["de.wiktionary.org (Aussprache, 2026-11-27): Interessenten ɪntəʁɛˈsɛntn̩"]
+
+[[correction]]
+word = "hortensie"
+phones = "h ɔ ʁ tʰ ɛ n z ɪ ə"
+plan = "h ɔ ʁ t ˈɛ n z ɪ ə"
+reason = "added: hor-TEN-si-e; the fallback model's reading writes the stressed vowel as ə"
+evidence = ["dictionary: geranien = ɡ ə ʁ aː n ɪ ə n (the -ie ending written ɪ ə)", "de.wiktionary.org (Aussprache, 2026-11-27): Hortensie hɔʁˈtɛnzi̯ə"]
+
+[[correction]]
+word = "hortensien"
+phones = "h ɔ ʁ tʰ ɛ n z ɪ ə n"
+plan = "h ɔ ʁ t ˈɛ n z ɪ ə n"
+reason = "added: plural of hortensie"
+evidence = ["dictionary: geranien = ɡ ə ʁ aː n ɪ ə n", "de.wiktionary.org (Aussprache, 2026-11-27): Hortensien hɔʁˈtɛnzi̯ən"]

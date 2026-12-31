@@ -1,0 +1,38 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Reflection;
+using System.Runtime.Loader;
+var flags=BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.Public;
+var t=args[0];
+AssemblyLoadContext.Default.Resolving+=(ctx,name)=>{
+ foreach(var folder in args){
+ var p=Path.Combine(folder,name.Name+".dll");
+ if(File.Exists(p))return ctx.LoadFromAssemblyPath(p);}
+ return null;};
+var mod=AssemblyLoadContext.Default.LoadFromAssemblyPath(Path.Combine(t,"RogueTraderGermanTTS.dll"));
+foreach(var key in new[]{"bluetts"}){
+ var sc=true;
+ var ty=mod.GetType("RogueTraderGermanTTS."+(sc?"NativeSubtitldWorker":"NativeVoiceWorker"))!;
+ var root=Path.Combine(t,"TTS");
+ using var w=(IDisposable)Activator.CreateInstance(ty,flags,null,sc?new object[]{root,key+".engine"}:new object[]{root,key+".engine",false},null)!;
+ var method=ty.GetMethod("Synthesize",flags)!;
+ string[] cases={
+ "Als der Freihändler die düsteren Korridore des imperialen Raumschiffs durchschritt, warnte ihn der Navigator vor den Strömungen des Warp.",
+ "Seid vorsichtig! Die Mächte des Chaos haben die Generatoren beschädigt. Könnt Ihr die Tür öffnen?",
+ "Auf Deck 12 warten 3 Soldaten auf Verstärkung.",
+ "Der Aufseher meldet 50 Prozent Energie.",
+ "Vox und Warp, hört ihr mich?",
+ "Halt ... wer ist da?!",
+ "Der Generator (auf der Brücke) ist ausgefallen.",
+ "Die Auslastung beträgt 50 %.",
+ "Der Angriff beginnt um 14:30 Uhr.",
+ "Der Freihändler öffnete die Tür, doch aus dem Gang drang ein schrilles Geräusch. Als die Wachen die Quelle des Lärms entdeckten, griffen sie zu ihren Waffen und riefen den Kommandanten über das Vox."};
+ for(int i=0;i<cases.Length;i++){
+ var result=method.Invoke(w,new object?[]{cases[i],8,0,1f,null,CancellationToken.None,null})!;
+ var x=(float[])result.GetType().GetField("Samples",flags)!.GetValue(result)!;
+ if(!x.Any(f=>f!=0)||x.Any(f=>!float.IsFinite(f)))throw new Exception();
+ File.WriteAllBytes(Path.Combine(args[2],args[3]+i+".f32"),System.Runtime.InteropServices.MemoryMarshal.AsBytes(x.AsSpan()).ToArray());
+ Console.WriteLine(i+" "+x.Length);
+ }}

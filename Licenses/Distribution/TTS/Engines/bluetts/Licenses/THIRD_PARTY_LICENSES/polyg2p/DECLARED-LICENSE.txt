@@ -1,0 +1,1 @@
+polyg2p 0.1.0 ships no licence file; its metadata declares: Apache-2.0; Apache Software License

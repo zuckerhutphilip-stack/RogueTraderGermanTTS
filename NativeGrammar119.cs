@@ -9,7 +9,7 @@ namespace RogueTraderGermanTTS {
    internal Reading(JArray row,string gender,string[] tags){Entry=(long)row[0]!;LemmaId=(long)row[1]!;Lemma=(string)row[3]!;Pos=(string)row[4]!;Ipa=(string)row[6]!;var formGender=tags.Where(t=>t=="masculine"||t=="feminine"||t=="neuter").Distinct().ToArray();Gender=Pos=="adj"?(formGender.Length==1?formGender[0]:""):gender;Tags=tags;}
   }
   internal static Dictionary<long,string> LoadGender(string path){
-   var map=new Dictionary<long,string>();using var f=System.IO.File.OpenRead(path);using var r=new System.IO.StreamReader(f);string? line;
+   var map=new Dictionary<long,string>();using var f=NativePacked119.Open(path);using var r=new System.IO.StreamReader(f);string? line;
    while((line=r.ReadLine())!=null){var a=JArray.Parse(line);long id=(long)a[0]!;var g=(JArray)a[1]!;string v=g.Count==1?(string)g[0]!:"";if(map.TryGetValue(id,out var old)&&old!=v)v="";map[id]=v;}return map;
   }
   internal static IReadOnlyList<Reading> Read(NativeSentence119.Token token,IReadOnlyDictionary<long,string>? genderMap=null){

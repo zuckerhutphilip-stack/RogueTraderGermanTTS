@@ -1,0 +1,26 @@
+Lizenztexte für BlueTTS
+
+Die folgenden doppelten Texte sind weiterhin vollständig im Paket enthalten.
+Die Pfade beziehen sich auf diesen Lizenzordner.
+
+../_internal/numpy-2.5.4.dist-info/licenses/LICENSE.txt -> THIRD_PARTY_LICENSES/numpy/licenses/LICENSE.txt
+../_internal/numpy-2.5.4.dist-info/licenses/numpy/fft/pocketfft/LICENSE.md -> THIRD_PARTY_LICENSES/numpy/licenses/numpy/fft/pocketfft/LICENSE.md
+../_internal/numpy-2.5.4.dist-info/licenses/numpy/linalg/lapack_lite/LICENSE.txt -> THIRD_PARTY_LICENSES/numpy/licenses/numpy/linalg/lapack_lite/LICENSE.txt
+../_internal/numpy-2.5.4.dist-info/licenses/numpy/ma/LICENSE -> THIRD_PARTY_LICENSES/numpy/licenses/numpy/ma/LICENSE
+../_internal/numpy-2.5.4.dist-info/licenses/numpy/random/LICENSE.md -> THIRD_PARTY_LICENSES/numpy/licenses/numpy/random/LICENSE.md
+../_internal/numpy-2.5.4.dist-info/licenses/numpy/random/src/distributions/LICENSE.md -> THIRD_PARTY_LICENSES/numpy/licenses/numpy/random/src/distributions/LICENSE.md
+../_internal/numpy-2.5.4.dist-info/licenses/numpy/random/src/mt19937/LICENSE.md -> THIRD_PARTY_LICENSES/numpy/licenses/numpy/random/src/mt19937/LICENSE.md
+../_internal/numpy-2.5.4.dist-info/licenses/numpy/random/src/pcg64/LICENSE.md -> THIRD_PARTY_LICENSES/numpy/licenses/numpy/random/src/pcg64/LICENSE.md
+../_internal/numpy-2.5.4.dist-info/licenses/numpy/random/src/philox/LICENSE.md -> THIRD_PARTY_LICENSES/numpy/licenses/numpy/random/src/philox/LICENSE.md
+../_internal/numpy-2.5.4.dist-info/licenses/numpy/random/src/sfc64/LICENSE.md -> THIRD_PARTY_LICENSES/numpy/licenses/numpy/random/src/sfc64/LICENSE.md
+../_internal/numpy-2.5.4.dist-info/licenses/numpy/random/src/splitmix64/LICENSE.md -> THIRD_PARTY_LICENSES/numpy/licenses/numpy/random/src/splitmix64/LICENSE.md
+../_internal/numpy-2.5.4.dist-info/licenses/numpy/_core/include/numpy/libdivide/LICENSE.txt -> THIRD_PARTY_LICENSES/numpy/licenses/numpy/_core/include/numpy/libdivide/LICENSE.txt
+../_internal/numpy-2.5.4.dist-info/licenses/numpy/_core/src/common/pythoncapi-compat/COPYING -> THIRD_PARTY_LICENSES/numpy/licenses/numpy/_core/src/common/pythoncapi-compat/COPYING
+../_internal/numpy-2.5.4.dist-info/licenses/numpy/_core/src/highway/LICENSE -> THIRD_PARTY_LICENSES/numpy/licenses/numpy/_core/src/highway/LICENSE
+../_internal/numpy-2.5.4.dist-info/licenses/numpy/_core/src/npysort/x86-simd-sort/LICENSE.md -> THIRD_PARTY_LICENSES/numpy/licenses/numpy/_core/src/npysort/x86-simd-sort/LICENSE.md
+../_internal/numpy-2.5.4.dist-info/licenses/numpy/_core/src/umath/svml/LICENSE -> THIRD_PARTY_LICENSES/numpy/licenses/numpy/_core/src/umath/svml/LICENSE
+THIRD_PARTY_LICENSES/hebrew-num2words/licenses/LICENSE -> THIRD_PARTY_LICENSES/polyg2p/LICENSE
+
+Apache-2.0 zusätzlich auf GitHub:
+https://github.com/zuckerhutphilip-stack/RogueTraderGermanTTS/blob/HEAD/Licenses/Flatbuffers-LICENSE.txt
+Die vollständigen Texte und Hinweise bleiben im Mod-Paket enthalten.

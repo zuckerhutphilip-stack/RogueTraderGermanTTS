@@ -9,12 +9,12 @@ namespace RogueTraderGermanTTS {
   internal readonly Dictionary<string,List<string>> Forms = new Dictionary<string,List<string>>(StringComparer.Ordinal);
   internal readonly Dictionary<string,JObject> Context = new Dictionary<string,JObject>(StringComparer.Ordinal);
   internal void LoadForms(string path) {
-   using var f=File.OpenRead(path); using var r=new StreamReader(f);
+   using var f=NativePacked119.Open(path); using var r=new StreamReader(f);
    string? line; while((line=r.ReadLine())!=null){var a=JArray.Parse(line); string w=(string)a[2]!; if(!Forms.TryGetValue(w,out var l)) Forms[w]=l=new List<string>(); l.Add(line);}
   }
   internal IReadOnlyList<JArray> Lookup(string word) => Forms.TryGetValue(word,out var l)?l.Select(JArray.Parse).ToArray():Array.Empty<JArray>();
   internal void LoadContext(string path) {
-   using var f=File.OpenRead(path); using var r=new StreamReader(f);
+   using var f=NativePacked119.Open(path); using var r=new StreamReader(f);
    string? line; while((line=r.ReadLine())!=null){var a=JArray.Parse(line);Context.Add((string)a[0]!,JObject.Parse((string)a[1]!));}
   }
   internal string? ContextHypothesis(string word,string pos,string separability){

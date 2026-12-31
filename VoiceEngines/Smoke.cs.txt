@@ -1,0 +1,97 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Threading;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Threading.Tasks;
+class Test {
+    const BindingFlags F=BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.Public;
+    static object Field(object o,string k)=>o.GetType().GetField(k,F).GetValue(o);
+    static int Main(string[] args){
+        string repo=args[0],root=args[1],game=args[2];
+        AppDomain.CurrentDomain.AssemblyResolve+=(_,a)=>{
+            var name=new AssemblyName(a.Name).Name+".dll";
+            foreach(var dir in new[]{Path.Combine(repo,"UnityModManager"),Path.GetDirectoryName(root),game}){
+                var path=Path.Combine(dir,name);
+                if(File.Exists(path))return Assembly.LoadFrom(path);
+            }
+            return null;
+        };
+        var dll=Assembly.LoadFrom(args[3]);
+        Type type(string name)=>dll.GetType("RogueTraderGermanTTS."+name,true);
+        using var service=(IDisposable)Activator.CreateInstance(type("NativeTtsService"),F,null,new object[]{root},null);
+        var ids=(string[])Field(service,"OptionalProfiles");
+        Console.WriteLine("Optional profiles: "+ids.Length);
+        var fetch=service.GetType().GetMethod("FetchAsync",F);
+        var segment=type("Segment");
+        int failed=0;
+        bool xtts=args.Length>4 && args[4]=="xtts";
+        bool orpheus=args.Length>4 && args[4]=="orpheus";
+        bool qwen=args.Length>4 && args[4]=="qwen";
+        bool release=args.Length>4 && args[4]=="release";
+        bool presets=args.Length>4 && args[4]=="presets";
+        bool bark=args.Length>4 && args[4]=="bark";
+        bool switches=args.Length>4 && args[4]=="switches";
+        bool parler=args.Length>4 && args[4]=="parler";
+        bool kugel=args.Length>4 && args[4]=="kugel";
+        bool reverb=args.Length>4 && args[4]=="reverb";
+        string[] packages={"bark","voxtral","zonos","parler","kugel","reverb"};
+        bool single=args.Length>4 && ids.Contains(args[4]);
+        var navigate=type("TtsSettings").GetMethod("NextPack",BindingFlags.NonPublic|BindingFlags.Static);
+        if(navigate!=null){
+            var groups=ids.Select(x=>x.Split('_')[0]).Distinct().ToList();
+            for(int i=0;i<ids.Length;++i)foreach(int direction in new[]{-1,1}){
+                int index=(int)navigate.Invoke(null,new object[]{ids,i,direction});
+                string key=groups[(groups.IndexOf(ids[i].Split('_')[0])+direction+groups.Count)%groups.Count];
+                if(index!=Array.FindIndex(ids,x=>x.Split('_')[0]==key))throw new Exception("Pack navigation");
+            }
+            Console.WriteLine("Navigation OK "+groups.Count+" packs");
+        }
+        var hashes=new HashSet<string>();
+        var profiles=args.Length>4 && args[4]=="all" ? ids :
+            single ? new[]{args[4]} :
+            presets ? ids.Where(x=>packages.Contains(x.Split('_')[0])).ToArray() :
+            bark ? ids.Where(x=>x.StartsWith("bark_",StringComparison.Ordinal)).ToArray() :
+            parler ? ids.Where(x=>x.StartsWith("parler_",StringComparison.Ordinal)).ToArray() :
+            kugel ? ids.Where(x=>x.StartsWith("kugel_",StringComparison.Ordinal)).ToArray() :
+            reverb ? ids.Where(x=>x.StartsWith("reverb_",StringComparison.Ordinal)).ToArray() :
+            switches ? packages.Select(key=>ids.First(x=>x.StartsWith(key+"_",StringComparison.Ordinal))).ToArray() :
+            release ? new[]{"xtts_Aaron_Dreschner","orpheus_Marie","orpheussynth_Emma","qwen_Aiden"} :
+            qwen ? ids.Where(x=>x.StartsWith("qwen_",StringComparison.Ordinal)).ToArray() :
+            orpheus ? ids.Where(x=>x.StartsWith("orpheus_",StringComparison.Ordinal)||x.StartsWith("orpheussynth_",StringComparison.Ordinal)).ToArray() :
+            xtts ? ids.Where(x=>x.StartsWith("xtts_",StringComparison.Ordinal)).ToArray() :
+            args.Length>4 && args[4]=="extra" ? ids.Where(x=>x.StartsWith("pocketkokoro_")||x.StartsWith("akinvox_")).ToArray() :
+            ids.GroupBy(x=>x.Split('_')[0]).Select(g=>g.First()).ToArray();
+        foreach(string id in profiles.Concat(new[]{"de_DE-thorsten-high","mls_002"})){
+            try{
+                var s=Activator.CreateInstance(segment);
+                segment.GetField("ProfileId",F).SetValue(s,id);
+                segment.GetField("PreviewEmotion",F).SetValue(s,id.StartsWith("tinyvoca_")?"happy":id.StartsWith("tinytts_")?"calmness":"neutral");
+                segment.GetField("Speaker",F).SetValue(s,"Stimmprobe");
+                segment.GetField("Text",F).SetValue(s,bark||release||orpheus||qwen||(single && args[4].StartsWith("orpheus"))?"Willkommen an Bord!":xtts||single?"Der Wind weht über die Brücke.":"Der Kapitän wartet auf Ihren Bericht. Willkommen an Bord!");
+                var watch=Stopwatch.StartNew();
+                float speed=args.Length>5 ? float.Parse(args[5],System.Globalization.CultureInfo.InvariantCulture) : 1f;
+                var task=(Task)fetch.Invoke(service,new object[]{s,speed,Enum.Parse(type("SynthesisPriority"),"High"),CancellationToken.None});
+                if(!task.Wait(180000))throw new TimeoutException();
+                var result=task.GetType().GetProperty("Result").GetValue(task);
+                byte[] audio=(byte[])Field(result,"Audio");
+                if(audio==null || audio.Length<1000 || (string)Field(result,"Profile")!=id || !audio.Skip(44).Any(x=>x!=0))
+                    throw new Exception((string)Field(result,"Error")??"audio");
+                if(((reverb || kugel || parler || bark || presets || switches) && packages.Contains(id.Split('_')[0])) || (xtts && id.StartsWith("xtts_")) || (orpheus && id.StartsWith("orpheus")) || (qwen && id.StartsWith("qwen_"))){
+                    using var sha=System.Security.Cryptography.SHA256.Create();
+                    if(BitConverter.ToInt32(audio,24)!=((id.StartsWith("zonos_")||id.StartsWith("parler_"))?44100:24000) || !hashes.Add(BitConverter.ToString(sha.ComputeHash(audio,44,audio.Length-44))))
+                        throw new Exception("Duplicate PCM or unexpected rate");
+                }
+                Console.WriteLine("OK "+id+" "+BitConverter.ToInt32(audio,24)+" Hz "+audio.Length+" bytes "+watch.ElapsedMilliseconds+" ms");
+            }catch(Exception e){Console.WriteLine("FAIL "+id+" "+e);++failed;}
+        }
+        Console.WriteLine("Failures: "+failed);
+        if(bark && hashes.Count!=10)return 1;
+        if(parler && hashes.Count!=4)return 1;
+        if(kugel && hashes.Count!=2)return 1;
+        if(reverb && hashes.Count!=2)return 1;
+        return failed==0 && ids.Length>=241 && (!presets || hashes.Count==22) && (!switches || hashes.Count==packages.Length) && (!xtts || hashes.Count==58) && (!orpheus || hashes.Count==23) && (!qwen || hashes.Count==9)?0:1;
+    }
+}

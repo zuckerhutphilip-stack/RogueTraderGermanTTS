@@ -8,8 +8,6 @@ namespace RogueTraderGermanTTS
 {
     internal sealed class NativeModelManager : IDisposable
     {
-        private const string Mls = "de_DE-mls-medium.onnx";
-        private const string Narrator = "de_DE-thorsten-high.onnx";
         private const ulong GiB = 1073741824UL;
         [StructLayout(LayoutKind.Sequential)]
         private struct MemoryStatus
@@ -37,11 +35,13 @@ namespace RogueTraderGermanTTS
         private readonly Dictionary<string, Entry> cache = new Dictionary<string, Entry>(StringComparer.Ordinal);
         private long sequence;
         private bool disposed;
+
+
         private sealed class Entry
         {
-            internal readonly NativePiper.Model Model;
+            internal readonly IDisposable Model;
             internal long Last;
-            internal Entry(NativePiper.Model model, long last) { Model = model; Last = last; }
+            internal Entry(IDisposable model, long last) { Model = model; Last = last; }
         }
         internal NativeModelManager(string root, int additionalLimit = -1)
         {
@@ -49,10 +49,26 @@ namespace RogueTraderGermanTTS
             this.root = Path.GetFullPath(root);
             this.additionalLimit = additionalLimit == -1 ? (ReadMemory(out var memory) ? LimitForRam(memory.TotalPhys) - 2 : 1) : additionalLimit;
         }
-        private static bool Pinned(string name) => name == Mls || name == Narrator;
+        private static bool Pinned(string name) => name == "reverb.engine" || name == "pocketkokoro.engine";
+        private IDisposable LoadExternal(string model)
+        {
+            if(NativeSubtitldWorker.IsModel(model))return new NativeSubtitldWorker(root,model);
+            return new NativeVoiceWorker(root,model);
+        }
         internal int MaximumModels => additionalLimit + 2;
         internal int LoadedCount { get { lock (gate) return cache.Count; } }
         internal string[] LoadedModels { get { lock (gate) return cache.Keys.ToArray(); } }
+        // A speculative GPU voice must not evict the GPU model the game is using.
+        internal bool CanPrefetch(string model)
+        {
+            lock(gate)
+            {
+                if(disposed || NativeSafety119.IsLow())return false;
+                if(!NativeVoiceWorker.UsesGpu(model))return true;
+                return !cache.Any(k=>k.Key!=model &&
+                    NativeVoiceWorker.UsesGpu(k.Key));
+            }
+        }
         private void TrimMemory(string? protectedModel)
         {
             while (ReadMemory(out var memory) && memory.AvailPhys < 2 * GiB)
@@ -63,9 +79,13 @@ namespace RogueTraderGermanTTS
                 Remove(victim);
             }
         }
-        internal NativePiper.Audio Synthesize(string model, string text, int speaker, float speed, Action? segmentCheck = null)
+        internal SpeechAudio119 Synthesize(string model, string text, int speaker, float speed, Action? segmentCheck = null,
+            int emotion = 0, System.Threading.CancellationToken token = default, Action<SpeechAudio119>? onChunk=null)
         {
-            if (string.IsNullOrWhiteSpace(model) || Path.GetFileName(model) != model || !model.EndsWith(".onnx", StringComparison.Ordinal) || model.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
+            if (NativeSpeechBudget119.IsExcluded(model))
+                throw new InvalidOperationException("Sprachsystem wegen Zeitbudget ausgeschlossen: "+model);
+            bool external = model != null && NativeVoiceWorker.Programs.ContainsKey(model);
+            if (string.IsNullOrWhiteSpace(model) || Path.GetFileName(model) != model || !external || model.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
                 throw new ArgumentException("Invalid model name", nameof(model));
             if (string.IsNullOrWhiteSpace(text) || text.IndexOf('\0') >= 0) throw new ArgumentException("Invalid text", nameof(text));
             if (speaker < 0) throw new ArgumentOutOfRangeException(nameof(speaker));
@@ -74,23 +94,33 @@ namespace RogueTraderGermanTTS
             {
                 if (disposed) throw new ObjectDisposedException(nameof(NativeModelManager));
                 TrimMemory(model);
+                // Reserve graphics memory for the game by caching at most one GPU voice model.
+                if (NativeVoiceWorker.UsesGpu(model))
+                    foreach(var other in cache.Where(k=>k.Key!=model &&
+                        NativeVoiceWorker.UsesGpu(k.Key))
+                        .Select(k=>k.Key).ToArray()) Remove(other);
                 if (!cache.TryGetValue(model, out var entry))
                 {
-                    string config = Path.Combine(root, "voices", model + ".json");
-                    string path = Path.Combine(root, "voices", model == Mls ? "de_DE-mls-medium_duration.onnx" : model);
-                    if (!File.Exists(path) || !File.Exists(config)) throw new FileNotFoundException("Missing model or config: " + path);
+                    if(!external)throw new InvalidOperationException("Nicht zugeordnetes Sprachsystem: "+model);
                     if (!Pinned(model) && additionalLimit > 0 && cache.Keys.Count(k => !Pinned(k)) >= additionalLimit)
                         Remove(cache.Where(k => !Pinned(k.Key)).OrderBy(k => k.Value.Last).First().Key);
                     if (cache.Count >= MaximumModels)
                         Remove(cache.OrderBy(k => Pinned(k.Key)).ThenBy(k => k.Value.Last).First().Key);
-                    var api = NativePiper.Initialize(Path.Combine(root, "Native"));
-                    var loaded = api.Load(path, config);
+                    IDisposable loaded = LoadExternal(model);
                     try { entry = new Entry(loaded, ++sequence); cache.Add(model, entry); }
                     catch { loaded.Dispose(); throw; }
                 }
                 entry.Last = ++sequence;
-                try { return entry.Model.Synthesize(text, speaker, speed, model == Mls, segmentCheck); }
-                catch { Remove(model); throw; }
+                try
+                {
+                    if(entry.Model is NativeSubtitldWorker addon)return addon.Synthesize(text,speaker,emotion,speed,segmentCheck,token,onChunk);
+                    if (entry.Model is NativeVoiceWorker worker)
+                    {
+                        return worker.Synthesize(text, speaker, emotion, speed, segmentCheck, token,onChunk);
+                    }
+                    throw new InvalidOperationException("Unbekannter Sprachsystemtyp.");
+                }
+                catch { if(cache.ContainsKey(model))Remove(model); token.ThrowIfCancellationRequested(); throw; }
                 finally
                 {
                     if (additionalLimit == 0 && !Pinned(model) && cache.ContainsKey(model)) Remove(model);

@@ -7,8 +7,8 @@ namespace RogueTraderGermanTTS {
  // protected IPA markers remain intact. No pitch claim or model changes.
  internal static class NativeSpeechProsody119 {
   internal sealed class Result {
-   internal readonly NativePiper.Audio Audio; internal readonly int AddedSamples,Splits,Intentions,NativeIntentions;internal readonly string Status;
-   internal Result(NativePiper.Audio audio,int added,int splits,int intentions,int nativeIntentions,string status){Audio=audio;AddedSamples=added;Splits=splits;Intentions=intentions;NativeIntentions=nativeIntentions;Status=status;}
+   internal readonly SpeechAudio119 Audio; internal readonly int AddedSamples,Splits,Intentions,NativeIntentions;internal readonly string Status;
+   internal Result(SpeechAudio119 audio,int added,int splits,int intentions,int nativeIntentions,string status){Audio=audio;AddedSamples=added;Splits=splits;Intentions=intentions;NativeIntentions=nativeIntentions;Status=status;}
   }
   static int Quiet(float[] samples,int max,bool tail){
    float peak=0;for(int i=0;i<samples.Length;i++)peak=Math.Max(peak,Math.Abs(samples[i]));
@@ -53,7 +53,7 @@ namespace RogueTraderGermanTTS {
    parts.Add((text.Substring(cursor),terminal));
    return parts;
   }
-  internal static Result Render(string text,bool mls,float speed,Func<string,NativePiper.Audio> synth,Func<bool> allowed,CancellationToken token){
+  internal static Result Render(string text,bool mls,float speed,Func<string,SpeechAudio119> synth,Func<bool> allowed,CancellationToken token){
    token.ThrowIfCancellationRequested();
    Result Original(string status,int intentions=0)=>new Result(synth(text),0,0,0,intentions,status);
    if(!allowed()||text.Length>2048)return Original("disabled_or_guard");
@@ -64,7 +64,7 @@ namespace RogueTraderGermanTTS {
    int native=Math.Max(0,plan.Count-rendered);
    if(parts.Count==1&&parts[0].Ms==0)return Original("natural_flow",plan.Count);
    try{
-    var clips=new List<NativePiper.Audio>();int rate=0;
+    var clips=new List<SpeechAudio119>();int rate=0;
     foreach(var part in parts){
      token.ThrowIfCancellationRequested();if(!allowed())return Original("guard_fallback",plan.Count);
      var a=synth(part.Text);if(a.SampleRate<8000||a.SampleRate>96000||a.Samples.Length==0||rate!=0&&rate!=a.SampleRate)return Original("audio_fallback",plan.Count);
@@ -76,12 +76,12 @@ namespace RogueTraderGermanTTS {
      var wave=clips[i].Samples;int target=(int)(rate*parts[i].Ms/1000f/Math.Max(.8f,Math.Min(1.25f,speed)));
      int quiet=Quiet(wave,target,true);int next=i+1<clips.Count?Quiet(clips[i+1].Samples,target,false):0;
      int pad=Math.Max(0,target-quiet-next);
-     if(pad>0){if(quiet<rate/333){wave=(float[])wave.Clone();Fade(wave,rate,true);}if(i+1<clips.Count&&next<rate/333){var b=clips[i+1];var arr=(float[])b.Samples.Clone();Fade(arr,rate,false);clips[i+1]=new NativePiper.Audio(arr,rate);}}
+     if(pad>0){if(quiet<rate/333){wave=(float[])wave.Clone();Fade(wave,rate,true);}if(i+1<clips.Count&&next<rate/333){var b=clips[i+1];var arr=(float[])b.Samples.Clone();Fade(arr,rate,false);clips[i+1]=new SpeechAudio119(arr,rate);}}
      output.AddRange(wave);
      if(pad>0){output.AddRange(new float[pad]);added+=pad;}
      if(output.Count>(long)rate*180)return Original("audio_limit",plan.Count);
     }
-    return new Result(new NativePiper.Audio(output.ToArray(),rate),added,parts.Count-1,rendered,native,added>0?"pause_extended":"existing_pause");
+    return new Result(new SpeechAudio119(output.ToArray(),rate),added,parts.Count-1,rendered,native,added>0?"pause_extended":"existing_pause");
    }catch(OperationCanceledException){throw;}catch(Exception){return Original("synthesis_fallback",plan.Count);}
   }
  }

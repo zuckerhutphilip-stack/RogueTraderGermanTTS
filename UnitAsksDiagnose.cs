@@ -5,12 +5,42 @@ using HarmonyLib;
 
 namespace RogueTraderGermanTTS
 {
+    internal static class NativeBackgroundCommands119
+    {
+        private static readonly Dictionary<object,object> Active = new Dictionary<object,object>();
+        internal static void Track(object manager,object wrapper)
+        {
+            if(Active.Count>128)
+            {
+                var stale=new List<object>();
+                foreach(var pair in Active)
+                    if(!ReferenceEquals(UnitAsksDiagnose.Read(pair.Key,"m_CurrentlyActiveBark"),pair.Value)) stale.Add(pair.Key);
+                foreach(var key in stale) Active.Remove(key);
+            }
+            Active[manager]=wrapper;
+        }
+        internal static void StopAll()
+        {
+            var entries=new List<KeyValuePair<object,object>>(Active); Active.Clear();
+            foreach(var pair in entries) try
+            {
+                if(ReferenceEquals(UnitAsksDiagnose.Read(pair.Key,"m_CurrentlyActiveBark"),pair.Value))
+                    AccessTools.Method(pair.Key.GetType(),"DiscardCurrentActiveBark")?.Invoke(pair.Key,null);
+            }
+            catch(Exception ex) { Main.ModEntry.Logger.Log("[COMBAT-BARK-STOP] "+ex); }
+        }
+    }
     [HarmonyPatch]
     public static class UnitAsksDiagnose
     {
         [ThreadStatic] internal static bool Suppress;
         [ThreadStatic] internal static bool InsideAsk;
-        internal sealed class State { public bool Previous; public bool PreviousInside; public Segment? Segment; }
+        [ThreadStatic] internal static bool SuppressBarkVisual;
+        [ThreadStatic] internal static bool TrackBackgroundBark;
+        [ThreadStatic] internal static Segment? DeferredSegment;
+        [ThreadStatic] internal static object? DeferredOwner, DeferredWrapper;
+        [ThreadStatic] internal static bool DeferredStarted;
+        internal sealed class State { public bool Previous; public bool PreviousInside; public bool PreviousVisual; public bool PreviousTrack; public bool PreviousDeferred; public Segment? PreviousSegment; public object? PreviousOwner, PreviousWrapper; public Segment? Segment; public object? NativeBackgroundWrapper; }
         static MethodBase TargetMethod() => AccessTools.Method(AccessTools.TypeByName("Kingmaker.Visual.Sound.UnitBarksManager"), "Play");
         internal static object? Read(object? obj,string name)
         {
@@ -42,11 +72,13 @@ namespace RogueTraderGermanTTS
         }
         static void Prefix(object __instance,object[] __args,out State __state)
         {
-            __state=new State{Previous=Suppress,PreviousInside=InsideAsk};
+            __state=new State{Previous=Suppress,PreviousInside=InsideAsk,PreviousVisual=SuppressBarkVisual,PreviousTrack=TrackBackgroundBark,
+                PreviousDeferred=DeferredStarted,PreviousSegment=DeferredSegment,PreviousOwner=DeferredOwner,PreviousWrapper=DeferredWrapper};
+            DeferredStarted=false; DeferredSegment=null; DeferredOwner=null; DeferredWrapper=null;
             InsideAsk=true;
-            if(!TtsSettings.Commands) return;
             try {
                 var wrapper=__args[0]; var entry=__args[1]; var unit=Read(__instance,"Unit");
+                DeferredBarkHandle119.CancelOwner(__instance);
                 string ev=S(Read(entry,"AkEvent")); string text=S(Read(Read(Read(entry,"Text"),"String"),"Text"));
                 string category="";
                 foreach(var f in __instance.GetType().GetFields(BindingFlags.Public|BindingFlags.Instance)) {
@@ -59,6 +91,22 @@ namespace RogueTraderGermanTTS
                 if(string.IsNullOrWhiteSpace(text) && Has(lower,"_lomo_","_microidle_","_variantidle_","_spec_melee_","_prone_die_")) return;
                 if(category.Length==0 && string.IsNullOrWhiteSpace(text)) { Main.ModEntry.Logger.Log("[ASK-UNKNOWN] "+ev); return; }
                 if(string.IsNullOrWhiteSpace(text) && ev.Length==0) return;
+                bool cutscene=CutsceneContext.IsActive();
+                var speechCategory=SpeechCategories.Command(category);
+                bool background=category.Length>0 && !cutscene && !string.IsNullOrWhiteSpace(text);
+                if(background)
+                {
+                    int frequency=speechCategory==SpeechCategory.Movement ? TtsSettings.MovementSpeechFrequency : TtsSettings.CombatSpeechFrequency;
+                    if(DialogSpeechGuard119.IsOpen || BarkAudio.HasPrioritySpeech || TtsPlayback.HasPrioritySpeech ||
+                        !AmbientSpeechGate119.Accept(frequency))
+                    {
+                        Suppress=true;
+                        SuppressBarkVisual=true;
+                        return;
+                    }
+                    TrackBackgroundBark=true;
+                }
+                if(!TtsSettings.Commands) { if(background) __state.NativeBackgroundWrapper=wrapper; return; }
                 var bp=Read(unit,"Blueprint"); string name=S(Read(unit,"Name")); string id=S(Read(bp,"AssetGuid")); string gender=S(Read(unit,"Gender")??Read(bp,"Gender"));
                 var segments=TextProcessor.Process(text,name,false);
                 var seg=segments.Count>0?segments[0]:new Segment{Speaker=name.Length>0?name:"Unbekannter Sprecher"};
@@ -66,16 +114,27 @@ namespace RogueTraderGermanTTS
                 seg.Gender=gender=="Male"?"male":gender=="Female"?"female":"unknown";
                 PlayerVoice.Apply(seg, unit);
                 seg.SpeechGroup=Group(name,S(Read(bp,"name"))+" "+ev); seg.EventCategory=category;
-                seg.Category = CutsceneContext.IsActive() ? SpeechCategory.Cutscene : SpeechCategories.Command(category);
+                seg.Category = cutscene ? SpeechCategory.Cutscene : speechCategory;
                 __state.Segment=seg; Suppress=true;
+                if(background)
+                {
+                    DeferredSegment=seg; DeferredOwner=__instance; DeferredWrapper=wrapper;
+                    __state.NativeBackgroundWrapper=wrapper;
+                }
+                else if(cutscene && !string.IsNullOrWhiteSpace(text))
+                {
+                    DeferredSegment=seg; DeferredOwner=__instance; DeferredWrapper=wrapper;
+                }
                 Main.ModEntry.Logger.Log("[ASK-TTS] "+name+" | "+seg.SpeechGroup+" | "+category+" | "+(seg.Text.Length>0?seg.Text:"ERSATZTEXT")+" | "+ev);
             } catch(Exception ex) { Main.ModEntry.Logger.Log("[ASK-ERROR] "+ex); }
         }
         static void Postfix(object __instance,State __state) {
-            if(__state.Segment==null) return;
+            if(__state.NativeBackgroundWrapper!=null) NativeBackgroundCommands119.Track(__instance,__state.NativeBackgroundWrapper);
+            if(__state.Segment==null || DeferredStarted) return;
             try { BarkAudio.End(__instance); BarkAudio.Begin(__instance,new List<Segment>{__state.Segment}); } catch(Exception ex) { Main.ModEntry.Logger.Log("[ASK-ERROR] "+ex); }
         }
-        static Exception? Finalizer(Exception? __exception,State __state) { Suppress=__state.Previous; InsideAsk=__state.PreviousInside; return __exception; }
+        static Exception? Finalizer(Exception? __exception,State __state) { Suppress=__state.Previous; InsideAsk=__state.PreviousInside; SuppressBarkVisual=__state.PreviousVisual; TrackBackgroundBark=__state.PreviousTrack;
+            DeferredStarted=__state.PreviousDeferred; DeferredSegment=__state.PreviousSegment; DeferredOwner=__state.PreviousOwner; DeferredWrapper=__state.PreviousWrapper; return __exception; }
     }
     [HarmonyPatch]
     public static class AskWwiseMute
@@ -91,7 +150,7 @@ namespace RogueTraderGermanTTS
     public static class AskStop
     {
         static MethodBase TargetMethod()=>AccessTools.Method(AccessTools.TypeByName("Kingmaker.Visual.Sound.UnitBarksManager"),"DiscardCurrentActiveBark");
-        static void Prefix(object __instance)=>BarkAudio.End(__instance);
+        static void Prefix(object __instance) { DeferredBarkHandle119.CancelOwner(__instance); BarkAudio.End(__instance); }
     }
 }
 

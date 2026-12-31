@@ -1,0 +1,63 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Threading;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Threading.Tasks;
+class Test {
+    const BindingFlags F=BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.Public;
+    static object Field(object o,string k)=>o.GetType().GetField(k,F).GetValue(o);
+    static int Main(string[] args){
+        string repo=args[0],root=args[1],game=args[2];
+        AppDomain.CurrentDomain.AssemblyResolve+=(_,a)=>{
+            var name=new AssemblyName(a.Name).Name+".dll";
+            foreach(var dir in new[]{Path.Combine(repo,"UnityModManager"),Path.GetDirectoryName(root),game}){
+                var path=Path.Combine(dir,name);
+                if(File.Exists(path))return Assembly.LoadFrom(path);
+            }
+            return null;
+        };
+        var dll=Assembly.LoadFrom(args[3]);
+        Type type(string name)=>dll.GetType("RogueTraderGermanTTS."+name,true);
+        using var service=(IDisposable)Activator.CreateInstance(type("NativeTtsService"),F,null,new object[]{root},null);
+
+        var fetch=service.GetType().GetMethod("FetchAsync",F);
+        var segment=type("Segment");
+        var startup=Field(service,"startup");
+        bool Ready()=> (bool)startup.GetType().GetProperty("Ready",F).GetValue(startup);
+        service.GetType().GetMethod("Configure119",F).Invoke(service,new object[]{0});
+        if(!SpinWait.SpinUntil(()=>Ready() || (bool)service.GetType().GetProperty("Failed119",F).GetValue(service),TimeSpan.FromMinutes(5)) || !Ready())
+            throw new Exception("Linguistics unavailable: "+service.GetType().GetProperty("Status119",F).GetValue(service));
+        Console.WriteLine("119 ready");
+        var output=args[4];
+        Directory.CreateDirectory(output);
+        int failed=0;
+        foreach(var line in File.ReadLines(args[5])){
+            var parts=line.Split('\t');
+            string id=parts[1],path=Path.Combine(output,int.Parse(parts[0]).ToString("D4")+".wav");
+            if(File.Exists(path))continue;
+            try{
+                if(!Ready())throw new Exception("Linguistics unavailable");
+                var s=Activator.CreateInstance(segment);
+                segment.GetField("ProfileId",F).SetValue(s,id);
+                segment.GetField("PreviewEmotion",F).SetValue(s,"neutral");
+                segment.GetField("Speaker",F).SetValue(s,"Stimmprobe");
+                segment.GetField("Text",F).SetValue(s,"„Bist du noch da?“, fragt er. „Ja – aber ich muss nun zum Tor!“");
+                var watch=Stopwatch.StartNew();
+                using var timeout=new CancellationTokenSource(TimeSpan.FromMinutes(4));
+                var task=(Task)fetch.Invoke(service,new object[]{s,1.5f,Enum.Parse(type("SynthesisPriority"),"High"),timeout.Token});
+                task.GetAwaiter().GetResult();
+                var result=task.GetType().GetProperty("Result").GetValue(task);
+                byte[] audio=(byte[])Field(result,"Audio");
+                if(!Ready() || audio==null || audio.Length<1000 || (string)Field(result,"Profile")!=id || !audio.Skip(44).Any(x=>x!=0))
+                    throw new Exception((string)Field(result,"Error")??"audio");
+                File.WriteAllBytes(path+".part",audio);
+                File.Move(path+".part",path);
+                Console.WriteLine("OK "+id+" "+audio.Length+" "+watch.ElapsedMilliseconds);
+            }catch(Exception e){Console.WriteLine("FAIL "+id+" "+e);++failed;}
+        }
+        return failed==0?0:1;
+    }
+}

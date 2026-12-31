@@ -9,7 +9,7 @@ namespace RogueTraderGermanTTS {
   internal static bool IsModelApproved(string model)=>ApprovedModels.Contains(model);
   // PCM renderer, not model pitch control. Never split the utterance or change the waveform
   // except to extend an already quiet terminal pause. Internal pauses stay with the native model.
-  internal static NativePiper.Audio RenderTerminal(NativePiper.Audio audio,string original,string normalized,
+  internal static SpeechAudio119 RenderTerminal(SpeechAudio119 audio,string original,string normalized,
       IReadOnlyList<(int Start,int Length,int Milliseconds)> intentions,bool modelApproved,CancellationToken token){
    token.ThrowIfCancellationRequested();
    if(!modelApproved||original!=normalized||audio.SampleRate<8000||audio.SampleRate>96000||
@@ -29,7 +29,7 @@ namespace RogueTraderGermanTTS {
    token.ThrowIfCancellationRequested();
    var padded=new float[audio.Samples.Length+added];
    Array.Copy(audio.Samples,padded,audio.Samples.Length);
-   return new NativePiper.Audio(padded,audio.SampleRate);
+   return new SpeechAudio119(padded,audio.SampleRate);
   }
  }
 }

@@ -428,7 +428,7 @@ FodyWeavers.xsd
 # Rogue Trader German TTS
 /TTS/voices/
 /TTS/Native/
-/TTS/Ersatztexte.json
+!/TTS/Ersatztexte.json
 /TTS/python/
 /UnityModManager/
 *.bak
@@ -436,3 +436,7 @@ FodyWeavers.xsd
 # Include bundled third-party source code
 !/Licenses/Source/
 !/Licenses/Source/**
+
+# Hebrew-only upstream model weights are not part of this German release.
+/Licenses/Source/Piper-1.8.0-Modified/src/piper/hebrew/nakdimon.onnx
+/Licenses/Source/Piper-1.8.0-Modified/src/piper/tashkeel/model.onnx

@@ -122,12 +122,16 @@ namespace RogueTraderGermanTTS {
   internal int Level=>performance.Level;
 
   internal Decision Analyze(string text,string model,string scope,int requestedMode,Func<int> pending,Func<bool> low,
-      bool enabled,CancellationToken token){
+      bool enabled,CancellationToken token,bool speculative=false){
+   // Background guesses must never change the dialogue's contextual history.
+   var history=speculative?new NativeHistory119():this.history;
    token.ThrowIfCancellationRequested();
    if(disposed)throw new ObjectDisposedException(nameof(NativeLinguisticEngine119));
    if(!enabled||failed||requestedMode<0||requestedMode>4||requestedMode==4){history.BeginScope("");return Decision.Original("disabled_or_unavailable");}
-   if(Pending(pending)==0&&!Low(low))performance.Idle(clock.Elapsed.TotalSeconds);
-   else performance.Observe(0,Pending(pending),Low(low),clock.Elapsed.TotalSeconds);
+   if(!speculative){
+    if(Pending(pending)==0&&!Low(low))performance.Idle(clock.Elapsed.TotalSeconds);
+    else performance.Observe(0,Pending(pending),Low(low),clock.Elapsed.TotalSeconds);
+   }
    if(!CanApply(requestedMode,pending,low,enabled)){history.BeginScope("");return Decision.Original("performance_guard");}
    if(!Eligible(text)){history.BeginScope("");return Decision.Original("unsupported_alignment");}
    int level=Math.Min(requestedMode==0?3:4-requestedMode,performance.Level);
@@ -180,7 +184,7 @@ namespace RogueTraderGermanTTS {
       status=complete?"extended":"extended_partial";
      }catch(OperationCanceledException) when(!token.IsCancellationRequested){
       // Soft deadline: keep the previously proven minimal path if time/RAM allow.
-      performance.ThrottleExtended(clock.Elapsed.TotalSeconds);
+      if(!speculative)performance.ThrottleExtended(clock.Elapsed.TotalSeconds);
       candidates=NativeRuntime119.Minimal(text,model,index!,token);status="minimal_deadline";
      }catch(OperationCanceledException){throw;}catch(Exception){
       extendedFailed=true;primary?.Dispose();primary=null;genders=null;
@@ -231,7 +235,7 @@ namespace RogueTraderGermanTTS {
     }else if(level==3)evidenceStatus=supplementalFailed?"unavailable":"budget_or_fallback";
     // Supplemental records are deliberately separate from Candidate.Approved. No automatic promotion.
     token.ThrowIfCancellationRequested();
-    performance.Observe(timer.Elapsed.TotalMilliseconds,Pending(pending),Low(low),clock.Elapsed.TotalSeconds);
+    if(!speculative)performance.Observe(timer.Elapsed.TotalMilliseconds,Pending(pending),Low(low),clock.Elapsed.TotalSeconds);
     bool apply=CanApply(requestedMode,pending,low,enabled);
     if(apply)history.Add(scope,text);else history.BeginScope("");
     return new Decision(proposals,prosody,apply?status:"performance_guard_after_analysis",apply,sourceEvidence,evidenceStatus);

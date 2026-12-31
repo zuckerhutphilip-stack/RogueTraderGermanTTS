@@ -1,0 +1,6 @@
+Gradium – Phonon 40m, German default voice
+https://huggingface.co/gradium/phonon-40m-compute-flow/tree/a93c351ef162f9177b2922dae8c605a08444ddd2/de
+CC BY-NC 4.0
+https://creativecommons.org/licenses/by-nc/4.0/
+Based on Pocket TTS and Mimi by Kyutai.
+Local adaptation for RogueTraderGermanTTS. FlowLM converted to ONNX, SentencePiece vocabulary extracted and reference tensors converted to float32 binary. Model source files are subject to the original access conditions.

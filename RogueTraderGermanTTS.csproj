@@ -6,10 +6,11 @@
         <TargetFramework>netstandard2.1</TargetFramework>
         <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
         <LangVersion>9.0</LangVersion>
-        <Version>0.9.6</Version>
-        <AssemblyVersion>0.9.6.0</AssemblyVersion>
-        <FileVersion>0.9.6.0</FileVersion>
+        <Version>1.0.0</Version>
+        <AssemblyVersion>1.0.0.0</AssemblyVersion>
+        <FileVersion>1.0.0.0</FileVersion>
         <Nullable>enable</Nullable>
+        <UnityModManagerPath Condition="'$(UnityModManagerPath)' == ''">$(MSBuildProjectDirectory)\UnityModManager\UnityModManager.dll</UnityModManagerPath>
         <PlatformTarget>AnyCPU</PlatformTarget>
 
         <!-- DE: Standardpfad für eine typische Steam-Installation.
@@ -55,6 +56,10 @@
       <HintPath>$(GamePath)\Kingmaker.Blueprints.Base.dll</HintPath>
       <Private>False</Private>
         </Reference>
+        <Reference Include="Kingmaker.Utility.FlagCountable">
+      <HintPath>$(GamePath)\Kingmaker.Utility.FlagCountable.dll</HintPath>
+      <Private>False</Private>
+        </Reference>
 
         <Reference Include="UnityEngine.CoreModule">
       <HintPath>$(GamePath)\UnityEngine.CoreModule.dll</HintPath>
@@ -70,7 +75,7 @@
         </Reference>
 
         <Reference Include="UnityModManager">
-      <HintPath>UnityModManager\UnityModManager.dll</HintPath>
+      <HintPath>$(UnityModManagerPath)</HintPath>
       <Private>False</Private>
         </Reference>
 

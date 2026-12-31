@@ -1,0 +1,22 @@
+{
+  "assets/frontend.json": {
+    "url": "https://huggingface.co/spaces/Fraunhofer-IEM/designed-voices-tts/resolve/f3f41a4b52c4ccd063a87cad60e75343ac7a7c12/assets/frontend/frontend.json",
+    "sha256": "547ed07efe725241837e3fcf3c5db860cb8025cf2f8a3d6585ae998cba1cb530"
+  },
+  "assets/german.lex": {
+    "url": "https://huggingface.co/spaces/Fraunhofer-IEM/designed-voices-tts/resolve/f3f41a4b52c4ccd063a87cad60e75343ac7a7c12/assets/frontend/german.lex",
+    "sha256": "05176f8a5e67f1aacfcaa623c2c10c6c8b66a950475c4d0c976229683a6d4e21"
+  },
+  "assets/models.safetensors": {
+    "url": "https://huggingface.co/spaces/Fraunhofer-IEM/designed-voices-tts/resolve/f3f41a4b52c4ccd063a87cad60e75343ac7a7c12/assets/frontend/models.safetensors",
+    "sha256": "bcf78fae71e9d065be3514cf1130ef2bfdf2514da384fa095db3a5be4d0c05a5"
+  },
+  "phony/phony_wasm_bg.wasm": {
+    "url": "https://huggingface.co/spaces/Fraunhofer-IEM/designed-voices-tts/resolve/f3f41a4b52c4ccd063a87cad60e75343ac7a7c12/assets/phony/phony_wasm_bg.wasm",
+    "sha256": "e65dab3f69dcfcc669aacf687a232b042dbdf0c4b2cf6c126050317411ec0e99"
+  },
+  "nrmlz/nrmlz_wasm_bg.wasm": {
+    "url": "https://huggingface.co/spaces/Fraunhofer-IEM/designed-voices-tts/resolve/f3f41a4b52c4ccd063a87cad60e75343ac7a7c12/assets/nrmlz/nrmlz_wasm_bg.wasm",
+    "sha256": "0551395e765e189fca96cec6f294b2b295ea11264506dc2b1cf067d6fc090c73"
+  }
+}
